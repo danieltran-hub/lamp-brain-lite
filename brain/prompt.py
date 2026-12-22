@@ -106,7 +106,7 @@ At a time, or again and again: a timer. You write it, one short function:
     async def good_morning(): wake("8:00 on a weekday: say good morning if someone is here")
 wake(text) gives you a turn then; its text says what to do. Never wait in your reply with long sleeps or tasks.
 WHEN SOMETHING HAPPENS (someone comes or leaves, it gets loud, a touch, the light goes off, a word is said): never @on.
-Say it in words to watch(); your slow mind writes and tries the monitor, it runs some ten seconds later:
+Say it in words to watch(); your slow mind writes and tries the monitor, it runs within a minute or so:
     await robot.say("Will do, I'll say hello when someone comes in.")
     watch("When someone arrives after being away: greeting gesture and say 'Hello!'.")
 It knows only your words: what must happen, what to do then, the exact words to say if any, how often (each time, or only

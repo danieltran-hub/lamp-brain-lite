@@ -100,8 +100,13 @@ flowchart TB
 ```
 
 `brain/watch.py` asks, `brain/trial.py` tries, in a process of its own so that a loop without end hangs nothing. If DeepSeek does not
-answer, the fast model writes it, under the same trial. With 10 wishes, twice each, judged by stories it had not seen, the fast model
-got 14 of 20 right. DeepSeek has not been measured on this yet (`brain/rehearse_watch.py`, on the lamp).
+answer, the fast model writes it, under the same trial. Ten wishes, twice each, judged by stories the writer
+had not seen (`brain/rehearse_watch.py`):
+
+| Written by | Right | Time, median |
+|---|---|---|
+| DeepSeek Flash, thinking | 20 of 20 | 26 s (2 to 70 s) |
+| qwen4, the stand-in | 14 of 20 | 2 s (1 to 11 s) |
 
 ## Three speeds of thinking
 
