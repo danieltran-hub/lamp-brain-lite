@@ -151,10 +151,13 @@ class Web:
             return f"{tidy(page.get('title'), 100)} {WEB_TEXT}:\n{tidy(page.get('content'), PAGE_CHARS)}"
         return self._look("page", go, str(url))
 
-    def weather(self, place: str, day: str = "now") -> asyncio.Task:
+    def weather(self, place: str = "here", day: str = "now") -> asyncio.Task:
         """Words that fit inside a sentence: "23 degrees and cloudy in Hanoi"."""
         def go() -> str:
-            town = str(place).split(",")[0].strip()
+            town = str(place or "").split(",")[0].strip()
+            if town.lower() in NOWHERE or "<" in town:
+                return Words("unknown: no city was given, so nothing was looked up. If you remember this home's city, call it again with that; "
+                             "if not, ask them which city")
             at = self.places.get(town) or (self.https.ask(
                 "GET", "https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + quote(town)).get("results") or [None])[0]
             if at:
@@ -168,6 +171,9 @@ class Web:
                                "relative_humidity_2m_mean,apparent_temperature_max,wind_speed_10m_max")
             return forecast_words(d, at["name"], str(day))
         return self._look("weather", go, str(place), str(day))
+
+
+NOWHERE = {"", "today", "tomorrow", "tonight", "now", "here", "local", "current", "home", "outside", "none", "unknown", "my city", "your city", "their city", "this city", "current location", "current_location"}
 
 
 class Words(str):

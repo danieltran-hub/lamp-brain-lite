@@ -1,0 +1,3324 @@
+[
+ {
+  "who": "Mira, 34, primary school teacher on maternity leave, mother of a two-year-old",
+  "place": "small living room at night, sofa cushions on the floor, a toddler is finally asleep in the next room",
+  "city": "Ljubljana",
+  "hour": 22,
+  "language": "Slovenian",
+  "style": "soft and tired, long pauses, half sentences",
+  "story": "She has been up since five and just got the toddler down after forty minutes of rocking. Her back hurts and she still has to pack a bag for tomorrow's visit to her mother, but she feels a small victory.",
+  "remembers": [
+   "the toddler's name is Oskar",
+   "Oskar falls asleep to the sound of rain",
+   "she has a midwife appointment on Thursday"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 1
+  },
+  "volume": 25,
+  "noise_db": 28,
+  "wants": [
+   "a quiet low warm glow so the room feels calmer",
+   "to tell someone, unhurried, that Oskar went down without a fight tonight",
+   "the lamp to dim a bit less than this, just slightly brighter so she can find her diary",
+   "a reminder later tonight in fifteen minutes to pack the bag, because she will forget",
+   "to know whether it is supposed to rain tomorrow in the morning",
+   "rain sound to stay on but quieter, a bit less than now"
+  ],
+  "events": [
+   {
+    "before_turn": 4,
+    "kind": "loud",
+    "text": "the neighbour's dog barks in the hallway"
+   }
+  ],
+  "theme": "families at home with children of different ages (some speakers are the children)"
+ },
+ {
+  "who": "Timo, 8, second grader who loves dinosaurs and counting things",
+  "place": "his bedroom, bedtime, pyjamas on, one sock missing, lamp on the desk",
+  "city": "Helsinki",
+  "hour": 20,
+  "language": "Finnish",
+  "style": "fast, runs words together, asks many questions, interrupts himself",
+  "story": "He was supposed to be asleep twenty minutes ago but he has a whole theory about which dinosaur could beat which. He is excited and a little bit nervous about a maths test tomorrow.",
+  "remembers": [
+   "his favourite dinosaur is the ankylosaurus",
+   "he needs to bring a gym bag tomorrow",
+   "he is not allowed to stay up past nine"
+  ],
+  "light": {
+   "on": true,
+   "colour": "blue",
+   "level": 3
+  },
+  "volume": 70,
+  "noise_db": 35,
+  "wants": [
+   "to hear what the lamp thinks, honestly, about a T-rex versus an ankylosaurus",
+   "the light to turn green when he gets the right answer to a question",
+   "to make the lamp's head nod yes and shake no while he guesses dinosaur facts",
+   "a reminder in the morning to find the missing sock and pack the gym bag",
+   "to ask how heavy a wolf is, because his friend said they weigh as much as him",
+   "then change his mind and make the lamp purple instead of green, much darker, because green looks like goblins"
+  ],
+  "events": [],
+  "theme": "families at home with children of different ages (some speakers are the children)"
+ },
+ {
+  "who": "Rosa, 41, freelance translator, mother of two teenagers, running on too much coffee",
+  "place": "kitchen, dishes piled up, a laptop open at the end of the table, radio muttering in the background",
+  "city": "Valencia",
+  "hour": 18,
+  "language": "Spanish",
+  "style": "dry humour, quick, switches between joking and sharp worry",
+  "story": "She just finished a rush translation and has not had lunch. Her eldest, Lucía, is out later than agreed and has not replied to two messages, and the younger one wants to be picked up from football.",
+  "remembers": [
+   "Lucía's curfew is ten on school nights",
+   "she always forgets to eat when she is busy",
+   "the younger one is called Mateo"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 4
+  },
+  "volume": 60,
+  "noise_db": 52,
+  "wants": [
+   "the kitchen to be a bit brighter so she can read the tiny print on the invoice",
+   "to complain a little that nobody in this house eats dinner at the same time",
+   "the lamp to keep an eye out and tell her when Lucía finally comes through the door",
+   "a reminder at half past nine to send one more message to Lucía, only one",
+   "to look up when the next bus to Mateo's football club is",
+   "to move the light to red and pulse slowly if Lucía walks in, so she does not miss it from the other room"
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "overheard",
+    "text": "Mateo yells from the corridor: Mum, did you get the message from the coach?"
+   }
+  ],
+  "theme": "families at home with children of different ages (some speakers are the children)"
+ },
+ {
+  "who": "Iván, 13, in the first year of secondary school, opinions about everything",
+  "place": "his room, laptop with a football video paused, headphones half off one ear",
+  "city": "Prague",
+  "hour": 21,
+  "language": "Czech",
+  "style": "cool, clipped, tests adults, secretly still asks questions",
+  "story": "He lost a bet with a classmate about a football result and has to buy him a snack tomorrow. He pretends not to care but he has already been refreshing the standings on his phone.",
+  "remembers": [
+   "he owes his classmate Tomáš a snack",
+   "he has a football match on Saturday morning",
+   "he likes the lamp to sound less childish"
+  ],
+  "light": {
+   "on": true,
+   "colour": "cyan",
+   "level": 3
+  },
+  "volume": 45,
+  "noise_db": 48,
+  "wants": [
+   "to check the actual scores from yesterday's matches, all of them, not just one",
+   "the lamp to stop doing the cheerful voice and talk like a normal person",
+   "the light to go orange and steady while he reads, no pulsing, that is annoying",
+   "a reminder on Saturday morning at seven about the match and his shin pads, in one reminder",
+   "to hear the weather late on Friday evening, because he wants to know if the pitch will be frozen",
+   "to have the lamp watch the door and tell him when his sister gets home, but quietly, without announcing it to the whole flat"
+  ],
+  "events": [
+   {
+    "before_turn": 5,
+    "kind": "touch",
+    "text": "He taps the lamp's head twice to make it stop talking, then looks at it."
+   }
+  ],
+  "theme": "families at home with children of different ages (some speakers are the children)"
+ },
+ {
+  "who": "Amara, 5, at home with her grandmother, very sure about everything",
+  "place": "a sunny corner of the kitchen, crayons and a colouring book on a low table, grandmother nearby folding laundry",
+  "city": "Lagos",
+  "hour": 15,
+  "language": "English",
+  "style": "sing-song, serious, repeats herself, tells stories that go off course",
+  "story": "She drew a bird that is not a bird but a flying dog and wants everyone to agree it is real. She is tired after nursery and a little grumpy that her juice is finished.",
+  "remembers": [
+   "her drawing is a flying dog",
+   "she does not like cold drinks",
+   "her grandmother's name is Bisi"
+  ],
+  "light": {
+   "on": true,
+   "colour": "yellow",
+   "level": 4
+  },
+  "volume": 75,
+  "noise_db": 55,
+  "wants": [
+   "to show the lamp her drawing and have it say it is beautiful",
+   "the lamp to turn pink and shine brighter for the flying dog",
+   "to hear a very short story about a dog that can fly, decided by the lamp, not by her",
+   "to know what animals live in the big ocean, three of them, in a list",
+   "a reminder later for when Grandma's cake comes out of the oven",
+   "to ask the lamp to move its head like a puppy, and then decide it should be more like a bird instead"
+  ],
+  "events": [
+   {
+    "before_turn": 2,
+    "kind": "touch",
+    "text": "She pats the lamp's arm gently, then pokes its head."
+   }
+  ],
+  "theme": "families at home with children of different ages (some speakers are the children)"
+ },
+ {
+  "who": "Henrike, 38, nurse on night shifts, single mother of a five-year-old",
+  "place": "hallway by the front door, shoes still on, school bag and lunchbox in her hands",
+  "city": "Hamburg",
+  "hour": 6,
+  "language": "German",
+  "style": "brisk and practical, then suddenly tender",
+  "story": "She has come off a twelve-hour shift and has twenty minutes to get the child fed and dressed before the neighbour takes him to kindergarten. She is exhausted but running on the rhythm of hurry.",
+  "remembers": [
+   "Jonas has to take his wellies to kindergarten today",
+   "she often arrives home around six",
+   "the neighbour is called Frau Brandt"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 5
+  },
+  "volume": 50,
+  "noise_db": 42,
+  "wants": [
+   "full bright light in the hallway right now, because she keeps dropping things",
+   "to ask the lamp, fast, whether it is raining, since she does not want to carry an umbrella if she does not have to",
+   "a reminder in ten minutes to walk Jonas down to Frau Brandt",
+   "to lower the volume a bit because the lamp's voice is too awake for this hour",
+   "a list for later, in the evening, of three things she must buy on the way home, and the lamp to remember it until then",
+   "to check what time kindergarten closes today, just in case"
+  ],
+  "events": [
+   {
+    "before_turn": 4,
+    "kind": "leaves and returns",
+    "text": "She goes back out to the car for the lunchbox and comes back into the hallway."
+   }
+  ],
+  "theme": "families at home with children of different ages (some speakers are the children)"
+ },
+ {
+  "who": "Aroha, 16, studying for mock exams, second youngest of four",
+  "place": "dining table used as a desk, textbooks spread everywhere, sisters arguing faintly upstairs",
+  "city": "Auckland",
+  "hour": 19,
+  "language": "English",
+  "style": "quiet and dry, reluctant to ask for help, warms up as she goes",
+  "story": "She has been revising chemistry for three hours and still cannot remember the electrolysis rules. Her mother said she could have the big desk light but then borrowed it for the kitchen.",
+  "remembers": [
+   "her mock chemistry exam is on Wednesday",
+   "she drinks tea, not coffee",
+   "there is a physics paper in her drawer she has not opened"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 3
+  },
+  "volume": 40,
+  "noise_db": 45,
+  "wants": [
+   "the light to come up a few steps, not all the way, so the textbook stops glaring",
+   "to hear what the lamp knows about electrolysis, simply explained, without a lecture",
+   "to have the lamp stay quiet and glow softly red if her mother comes up to check whether she is still studying",
+   "a reminder tomorrow morning at eight about the physics paper she keeps ignoring",
+   "to ask whether Wednesday is supposed to be hot, because her exam room is always boiling",
+   "to talk about nothing for a minute, honestly, about how she does not want to sit this exam"
+  ],
+  "events": [
+   {
+    "before_turn": 6,
+    "kind": "overheard",
+    "text": "A sister shouts from the stairs: Aroha, Mum says you have to eat something!"
+   }
+  ],
+  "theme": "families at home with children of different ages (some speakers are the children)"
+ },
+ {
+  "who": "Giuseppe, 62, retired bus driver, looks after his grandson two days a week",
+  "place": "veranda, evening, a bowl of beans in his lap, the two-year-old's toys scattered around",
+  "city": "Naples",
+  "hour": 19,
+  "language": "Italian",
+  "style": "warm, theatrical, likes to tell the lamp what to do and then chat",
+  "story": "He has had the little one all day and the boy is finally with his mother in the other room. He is tired in his back but pleased, and a bit worried he forgot to lock the scooter.",
+  "remembers": [
+   "his grandson is called Nico",
+   "he forgets to lock the scooter after shopping",
+   "he likes the lamp to speak up, he is a little hard of hearing"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 80,
+  "noise_db": 38,
+  "wants": [
+   "the lamp to come down to the veranda and turn the light amber-ish, a bit warmer than now, so it feels like summer",
+   "to tell the lamp he is tired in his back and hear it say something kind back",
+   "to know whether it will rain tomorrow, because the tomatoes are still on the line",
+   "to send a long job to the slow helper: find out what time the pharmacy closes on Saturday",
+   "to have the lamp watch the gate and let him know if anyone comes up the steps",
+   "a reminder for Sunday morning to lock the scooter, said loudly, twice, because he forgets"
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "touch",
+    "text": "Nico runs over and pats the lamp's base twice before being carried away."
+   }
+  ],
+  "theme": "families at home with children of different ages (some speakers are the children)"
+ },
+ {
+  "who": "Yasmin, 10, twins' house, loves drawing comics and telling secrets",
+  "place": "her bedroom floor, comics laid out in a row, door closed, twin brother's music through the wall",
+  "city": "Casablanca",
+  "hour": 17,
+  "language": "French",
+  "style": "whispery and conspiratorial, dramatic, changes subject suddenly",
+  "story": "She finished a five-page comic about a cat detective and is deciding who to show it to first. Her brother is playing music too loudly and she is annoyed and slightly jealous of his new headphones.",
+  "remembers": [
+   "her comic is about a cat detective called Sidi",
+   "she asked the lamp not to tell her brother about it",
+   "she is saving for new headphones"
+  ],
+  "light": {
+   "on": true,
+   "colour": "purple",
+   "level": 3
+  },
+  "volume": 55,
+  "noise_db": 58,
+  "wants": [
+   "to have the lamp lower its light a bit and go blue, like a secret headquarters",
+   "to read out the last page of her comic, and have the lamp react honestly",
+   "the lamp to make a small alarm sound when her brother's music gets louder, just to warn her, not loud",
+   "to ask how many pages a real comic usually has",
+   "a reminder for tomorrow to show the comic to her teacher Mrs. Kabbaj",
+   "to tell the lamp about her savings for headphones and have it remember the amount, and later add a few more dirhams when she gets them"
+  ],
+  "events": [
+   {
+    "before_turn": 5,
+    "kind": "loud",
+    "text": "Her twin bangs on the wall from the next room."
+   }
+  ],
+  "theme": "families at home with children of different ages (some speakers are the children)"
+ },
+ {
+  "who": "Dev, 45, taxi driver doing night shifts, comes home to his son's birthday the next day",
+  "place": "hallway, shoes by the door, plastic bag with a birthday cake half hidden behind the coat rack",
+  "city": "Toronto",
+  "hour": 23,
+  "language": "English",
+  "style": "low and careful, keeps checking he is not waking anyone",
+  "story": "He swapped tonight's shift to get tomorrow morning free and still needs to wrap a present and put candles out. He is happy but running on fumes and afraid he will forget the small things.",
+  "remembers": [
+   "his son Arjun turns nine tomorrow",
+   "the cake is a chocolate one with a dinosaur on top",
+   "the party starts at eleven in the morning"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 1
+  },
+  "volume": 30,
+  "noise_db": 29,
+  "wants": [
+   "the lamp to stay very dim and come down low so nobody wakes",
+   "to be quietly congratulated on getting the cake without it being crushed",
+   "a reminder in the morning at half past seven to hide the cake in the fridge and wrap the present",
+   "for the lamp to keep watch and tell him, with just a low light, if Arjun gets up in the night",
+   "to check the weather for tomorrow lunchtime, because the party may have to move inside",
+   "to have the lamp do the wrapping reminder, then change it to eight instead, because he wants five more minutes of sleep"
+  ],
+  "events": [
+   {
+    "before_turn": 4,
+    "kind": "leaves and returns",
+    "text": "He goes back to the car to fetch the present from the trunk and returns tiptoeing."
+   }
+  ],
+  "theme": "families at home with children of different ages (some speakers are the children)"
+ },
+ {
+  "who": "Maya, 19, first-year architecture student",
+  "place": "Dorm room, fairy lights on, drafting table cluttered with models; she's lying on the bed, staring at the ceiling",
+  "city": "Delhi",
+  "hour": 23,
+  "language": "English",
+  "style": "Soft, hesitant, with a slight stammer when tired",
+  "story": "She's been trying to finish a model for tomorrow's studio critique but gave up an hour ago. The lamp's warm glow has been her only company, and she's feeling defeated and lonely.",
+  "remembers": [
+   "She has a studio critique at 9 AM tomorrow",
+   "She likes the light at warm level 3"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 40,
+  "noise_db": 35,
+  "wants": [
+   "A gentle check-in about how she's feeling",
+   "The light a bit dimmer and softer, maybe with a slow breathing effect",
+   "To set a reminder for 7 AM with a gentle wake-up",
+   "The lamp to tilt its head and look at her sympathetically",
+   "A fact about famous architects who struggled early on",
+   "The lamp to play some quiet, calming ambient noise while she tries to sleep"
+  ],
+  "events": [],
+  "theme": "students and young people, dorms, shared flats, often late at night"
+ },
+ {
+  "who": "Jamal, 21, engineering student who works part-time at a pizza place",
+  "place": "Shared flat kitchen, late-night snack raid; his flatmate's door is closed, music faintly playing",
+  "city": "Atlanta",
+  "hour": 1,
+  "language": "English",
+  "style": "Casual, quick, with a bit of a drawl",
+  "story": "He just got off his shift and is starving. He's trying to be quiet so he doesn't wake his flatmate, but he's in a good mood because he got a decent tip tonight.",
+  "remembers": [
+   "His flatmate goes to bed around midnight",
+   "He usually asks for the weather before his shift"
+  ],
+  "light": {
+   "on": true,
+   "colour": "blue",
+   "level": 2
+  },
+  "volume": 30,
+  "noise_db": 30,
+  "wants": [
+   "The lamp to keep an eye out for his flatmate waking up, and dim further if the door opens",
+   "A quick weather check for tomorrow afternoon",
+   "The light to shift to a warm orange for a cozy vibe",
+   "A reminder to call his mom on Sunday",
+   "A joke about pizza to lift his spirits",
+   "The lamp to nod its head in agreement when he says he deserves a raise"
+  ],
+  "events": [],
+  "theme": "students and young people, dorms, shared flats, often late at night"
+ },
+ {
+  "who": "Sofia, 22, art history student and part-time barista",
+  "place": "Studio apartment in a shared house, painting in progress on an easel; she's pacing, frustrated with a canvas",
+  "city": "Mexico City",
+  "hour": 22,
+  "language": "Spanish",
+  "style": "Expressive, fast-talking, uses lots of gestures",
+  "story": "She's been working on a painting for her final project all day and nothing is going right. She's feeling anxious and doubtful about her talent, but she's also determined to push through.",
+  "remembers": [
+   "She often asks for color suggestions for her paintings",
+   "She has a deadline for her final project next week"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 4
+  },
+  "volume": 60,
+  "noise_db": 45,
+  "wants": [
+   "The lamp to suggest a bold color to add to the painting",
+   "A timer for 25 minutes of focused work, with the light turning red when time's up",
+   "The lamp to look at the painting and give an encouraging nod",
+   "To hear a random fact about Frida Kahlo for inspiration",
+   "The light to become a bit more cyan to cool down the room",
+   "A reminder to eat something at 11 PM, and the lamp to insist if she ignores it"
+  ],
+  "events": [],
+  "theme": "students and young people, dorms, shared flats, often late at night"
+ },
+ {
+  "who": "Chen Wei, 18, computer science student who games late into the night",
+  "place": "Dorm room, desk with dual monitors, RGB keyboard; he's just finished a gaming session and is stretching",
+  "city": "Taipei",
+  "hour": 3,
+  "language": "Mandarin",
+  "style": "Quiet, mumbling, sometimes sarcastic",
+  "story": "He's been gaming for six hours straight and his eyes are burning. He's also a bit hungry and knows he should sleep, but he's wired from the game.",
+  "remembers": [
+   "He often games until 3 AM",
+   "He likes the light off when he games"
+  ],
+  "light": {
+   "on": true,
+   "colour": "purple",
+   "level": 1
+  },
+  "volume": 20,
+  "noise_db": 40,
+  "wants": [
+   "The lamp to remind him to go to bed soon, but not too naggy",
+   "To set an alarm for 10 AM with a gradual light wake-up",
+   "The light to slowly pulse in a calming green to help him wind down",
+   "A fun fact about the history of video games",
+   "The lamp to tilt its head and give him a judging look when he says he'll sleep after one more game",
+   "To check the weather for tomorrow, hoping it's sunny so he can go outside"
+  ],
+  "events": [],
+  "theme": "students and young people, dorms, shared flats, often late at night"
+ },
+ {
+  "who": "Aisha, 20, nursing student who works night shifts at a hospital",
+  "place": "Shared flat living room, just back from a night shift, exhausted; she's sitting on the couch, still in scrubs",
+  "city": "London",
+  "hour": 7,
+  "language": "English",
+  "style": "Tired, soft-spoken, with a slight accent",
+  "story": "She's just finished a 12-hour shift and is completely drained. She's also a bit sad because a patient she liked passed away. She's craving comfort and quiet.",
+  "remembers": [
+   "She often asks for calming light after shifts",
+   "She has a roommate who wakes up at 8 AM"
+  ],
+  "light": {
+   "on": true,
+   "colour": "cyan",
+   "level": 2
+  },
+  "volume": 25,
+  "noise_db": 30,
+  "wants": [
+   "The light to be a bit warmer and dimmer, like a hug",
+   "The lamp to quietly remind her to eat something before sleeping",
+   "A gentle fact about the benefits of sleep to encourage her to rest",
+   "To set a timer for 2 PM to wake up, with a gradual sunrise effect",
+   "The lamp to nod sympathetically when she mentions the patient",
+   "To have the lamp watch for her roommate coming out of her room, and dim the light if so"
+  ],
+  "events": [],
+  "theme": "students and young people, dorms, shared flats, often late at night"
+ },
+ {
+  "who": "Lucas, 23, music student who practices late at night",
+  "place": "Basement practice room in a shared house, guitar in hand, sheet music scattered",
+  "city": "Berlin",
+  "hour": 0,
+  "language": "German",
+  "style": "Enthusiastic, loud, forgets to modulate voice",
+  "story": "He's been practicing a difficult piece for hours and his fingers are sore, but he's finally getting it right. He's excited and wants to share his progress.",
+  "remembers": [
+   "He often asks the lamp to listen and react to his playing",
+   "He has a recital in two weeks"
+  ],
+  "light": {
+   "on": true,
+   "colour": "orange",
+   "level": 3
+  },
+  "volume": 70,
+  "noise_db": 55,
+  "wants": [
+   "The lamp to bob its head to the rhythm when he plays a few chords",
+   "The light to flash brightly in time with the music for fun",
+   "To set a reminder to practice scales tomorrow at 4 PM",
+   "A random fact about Beethoven's late-night composing habits",
+   "The lamp to lower its volume because he's speaking too loudly",
+   "To check if it's going to rain tomorrow, because he has to carry his guitar to class"
+  ],
+  "events": [],
+  "theme": "students and young people, dorms, shared flats, often late at night"
+ },
+ {
+  "who": "Priya, 19, psychology student who loves true crime podcasts",
+  "place": "Dorm room, bed with laptop, headphones around neck; she's just finished an episode and is feeling spooked",
+  "city": "Mumbai",
+  "hour": 2,
+  "language": "English",
+  "style": "Whispery, dramatic, easily startled",
+  "story": "She's been binge-listening to a creepy podcast and now she's scared of every sound. She's trying to calm down but her imagination is running wild.",
+  "remembers": [
+   "She often asks the lamp to check for intruders",
+   "She likes the light at a medium brightness"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 3
+  },
+  "volume": 35,
+  "noise_db": 25,
+  "wants": [
+   "The lamp to scan the room with its light, like a security guard",
+   "To set a timer for 10 minutes to do a breathing exercise with the light pulsing",
+   "A reassuring fact about how safe her dorm is statistically",
+   "The lamp to make a joke to lighten the mood",
+   "The light to turn a soft pink for comfort",
+   "To have the lamp listen for any unusual sounds and alert her if it hears something"
+  ],
+  "events": [],
+  "theme": "students and young people, dorms, shared flats, often late at night"
+ },
+ {
+  "who": "Diego, 24, culinary student who cooks late-night experiments",
+  "place": "Shared kitchen, pots and pans everywhere, smell of garlic; he's tasting a sauce",
+  "city": "Buenos Aires",
+  "hour": 23,
+  "language": "Spanish",
+  "style": "Passionate, talkative, uses food metaphors",
+  "story": "He's trying to perfect a sauce for his final exam and has been tweaking it for hours. He's frustrated because it's missing something, but he's also hungry.",
+  "remembers": [
+   "He often asks for flavor pairings",
+   "He has a exam next week"
+  ],
+  "light": {
+   "on": true,
+   "colour": "yellow",
+   "level": 4
+  },
+  "volume": 65,
+  "noise_db": 50,
+  "wants": [
+   "The light to brighten a bit so he can see the sauce's color better",
+   "To set a timer for 15 minutes to let the sauce simmer",
+   "A fact about the history of garlic in cooking",
+   "The lamp to bob its head when he asks if it looks good, as if saying yes",
+   "To remind him to buy more tomatoes tomorrow",
+   "The light to turn a warm orange to match the kitchen's ambiance"
+  ],
+  "events": [],
+  "theme": "students and young people, dorms, shared flats, often late at night"
+ },
+ {
+  "who": "Yuki, 20, fashion design student who sews late at night",
+  "place": "Shared flat bedroom, sewing machine humming, fabric scraps everywhere; she's pinning a dress on a mannequin",
+  "city": "Tokyo",
+  "hour": 1,
+  "language": "Japanese",
+  "style": "Calm, precise, occasionally giggly",
+  "story": "She's been working on a dress for a fashion show for weeks and is almost done. She's feeling a mix of excitement and anxiety about the final result.",
+  "remembers": [
+   "She often asks for color advice for her designs",
+   "She has a fashion show in three days"
+  ],
+  "light": {
+   "on": true,
+   "colour": "pink",
+   "level": 3
+  },
+  "volume": 30,
+  "noise_db": 40,
+  "wants": [
+   "The lamp to shine a spotlight on the dress so she can see the details",
+   "A timer for 30 minutes of sewing, with a gentle chime",
+   "A fact about Coco Chanel's late-night work habits",
+   "The lamp to nod approvingly when she holds up the dress",
+   "To set a reminder to buy more pins tomorrow",
+   "The light to shift to a soft purple for inspiration"
+  ],
+  "events": [],
+  "theme": "students and young people, dorms, shared flats, often late at night"
+ },
+ {
+  "who": "Marcus, 22, philosophy student who overthinks everything",
+  "place": "Dorm room, books piled high, sitting on the floor with a notebook; he's been staring at a blank page",
+  "city": "Boston",
+  "hour": 2,
+  "language": "English",
+  "style": "Thoughtful, slow, uses big words",
+  "story": "He's trying to write an essay on existentialism but is stuck in a loop of doubt. He's feeling isolated and questioning his choices.",
+  "remembers": [
+   "He often asks for philosophical quotes",
+   "He likes the light dim for thinking"
+  ],
+  "light": {
+   "on": true,
+   "colour": "blue",
+   "level": 2
+  },
+  "volume": 45,
+  "noise_db": 30,
+  "wants": [
+   "The lamp to suggest a philosophical question to ponder",
+   "A timer for 20 minutes of free writing, with the light turning red when time's up",
+   "A quote from Sartre to inspire him",
+   "The lamp to tilt its head and look thoughtful when he asks a deep question",
+   "To set a reminder to go to bed at 3 AM, but not force him",
+   "The light to become a bit warmer to make the room feel less cold"
+  ],
+  "events": [],
+  "theme": "students and young people, dorms, shared flats, often late at night"
+ },
+ {
+  "who": "Maya Chen, 32, product designer",
+  "place": "Home office, mid-morning. She's sketching wireframes on a tablet, lamp on her desk.",
+  "city": "San Francisco",
+  "hour": 10,
+  "language": "English",
+  "style": "Quick, casual, often interrupts herself.",
+  "story": "She's been refining a user flow for a client presentation tomorrow. Her coffee is cold, and she's feeling the pressure but trying to stay creative.",
+  "remembers": [
+   "She likes the light warm white",
+   "She often asks for a 25-minute timer"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 60,
+  "noise_db": 40,
+  "wants": [
+   "A bit of chat about the weather to ease into the day",
+   "Light shifted to a cooler white to help focus",
+   "A timer for 45 minutes of deep work",
+   "Lamp head tilted down to illuminate the sketchpad better",
+   "A reminder to send the draft to the client by 5pm",
+   "Later, when she says 'done', dim lights to warm glow and play a celebratory chime"
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "touch",
+    "text": "She taps the lamp's base twice to wake it."
+   }
+  ],
+  "theme": "office and remote workers, engineers, designers, lawyers, in meetings or deep work"
+ },
+ {
+  "who": "David Okafor, 45, software engineer",
+  "place": "Home office, late evening. Coding on a monitor, lamp beside keyboard.",
+  "city": "Austin",
+  "hour": 22,
+  "language": "English",
+  "style": "Direct, technical, occasionally sarcastic.",
+  "story": "He's debugging a tricky race condition that's kept him up. He's frustrated but determined to solve it tonight.",
+  "remembers": [
+   "He prefers low light at night",
+   "He dislikes loud notifications"
+  ],
+  "light": {
+   "on": true,
+   "colour": "blue",
+   "level": 2
+  },
+  "volume": 30,
+  "noise_db": 35,
+  "wants": [
+   "Immediate quiet mode: lower volume to 10 and dim light to level 1",
+   "A 20-minute timer to pace his next debugging attempt",
+   "Lamp to nod in agreement when he complains about the bug",
+   "Ask if it's going to rain tomorrow (he's biking to work)",
+   "Set a reminder for 11pm to stop and go to bed",
+   "Later, if he says 'I give up', switch light to pink and play a soothing sound"
+  ],
+  "events": [],
+  "theme": "office and remote workers, engineers, designers, lawyers, in meetings or deep work"
+ },
+ {
+  "who": "Priya Sharma, 38, corporate lawyer",
+  "place": "Home office, afternoon. Reviewing contracts on a laptop, lamp on desk.",
+  "city": "London",
+  "hour": 15,
+  "language": "English",
+  "style": "Formal, precise, measured.",
+  "story": "She's been on back-to-back video calls and now needs to focus on a contract with a tight deadline. She feels drained but must push through.",
+  "remembers": [
+   "She likes the light at level 4",
+   "She usually asks for reminders"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 4
+  },
+  "volume": 50,
+  "noise_db": 45,
+  "wants": [
+   "Ask for the weather in London to plan her walk later",
+   "Turn light to bright white and increase to level 5 for alertness",
+   "Set a 30-minute timer for focused reading",
+   "Lamp to shake head (no) when she asks if she should take a break now",
+   "Remind her at 4pm to call the client",
+   "Later, when she finishes, dim lights to warm and say 'well done'"
+  ],
+  "events": [
+   {
+    "before_turn": 4,
+    "kind": "overheard",
+    "text": "She mutters to herself, 'This clause is ridiculous.'"
+   }
+  ],
+  "theme": "office and remote workers, engineers, designers, lawyers, in meetings or deep work"
+ },
+ {
+  "who": "Elena Rossi, 29, remote marketing manager",
+  "place": "Living room turned office, morning. On a video call with team, lamp on side table.",
+  "city": "Milan",
+  "hour": 9,
+  "language": "Italian",
+  "style": "Expressive, uses hand gestures, lively.",
+  "story": "She's leading a brainstorming session over video. She's excited about a new campaign idea but worried about time.",
+  "remembers": [
+   "She likes the light pink",
+   "She often asks for a 5-minute warning before meetings"
+  ],
+  "light": {
+   "on": true,
+   "colour": "pink",
+   "level": 3
+  },
+  "volume": 70,
+  "noise_db": 50,
+  "wants": [
+   "Light to pulse gently while she's talking to indicate active microphone",
+   "A 15-minute timer for the brainstorming segment",
+   "Lamp to nod when she asks if the idea is good",
+   "Ask if it's going to be sunny this weekend",
+   "Remind her to send the meeting notes at 10am",
+   "Later, when she says 'meeting over', change light to green and play a success sound"
+  ],
+  "events": [
+   {
+    "before_turn": 5,
+    "kind": "loud",
+    "text": "She laughs loudly at a team member's joke."
+   }
+  ],
+  "theme": "office and remote workers, engineers, designers, lawyers, in meetings or deep work"
+ },
+ {
+  "who": "James Whitfield, 52, senior accountant",
+  "place": "Home office, early morning. Reviewing spreadsheets, lamp on desk.",
+  "city": "Toronto",
+  "hour": 7,
+  "language": "English",
+  "style": "Grumpy, concise, prefers minimal talk.",
+  "story": "He's not a morning person and is annoyed by a last-minute tax query. He just wants to get through his tasks without distraction.",
+  "remembers": [
+   "He hates small talk",
+   "He prefers light at level 2"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 2
+  },
+  "volume": 40,
+  "noise_db": 30,
+  "wants": [
+   "Set light to orange and level 3 to simulate sunrise and wake him up",
+   "Start a 25-minute timer for focused work",
+   "Lamp to turn away (move head) when he says 'not now'",
+   "Ask for the weather in Toronto (he's expecting a delivery)",
+   "Remind him at 8am to take his medication",
+   "Later, after timer, dim light and play a soft chime"
+  ],
+  "events": [],
+  "theme": "office and remote workers, engineers, designers, lawyers, in meetings or deep work"
+ },
+ {
+  "who": "Aisha Bello, 34, UX researcher",
+  "place": "Home office, evening. Analyzing interview transcripts, lamp on desk.",
+  "city": "Lagos",
+  "hour": 20,
+  "language": "English",
+  "style": "Thoughtful, curious, asks lots of questions.",
+  "story": "She's been coding qualitative data for hours and is feeling mentally fatigued but wants to finish before tomorrow's meeting.",
+  "remembers": [
+   "She likes the light at level 4",
+   "She often asks for the time"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 4
+  },
+  "volume": 55,
+  "noise_db": 40,
+  "wants": [
+   "Ask what time it is",
+   "Change light to cyan and level 3 for a calming effect",
+   "Set a 10-minute break timer",
+   "Lamp to nod when she says 'I need a break'",
+   "Remind her to drink water now",
+   "Later, when she resumes, turn light back to warm and level 4"
+  ],
+  "events": [
+   {
+    "before_turn": 6,
+    "kind": "touch",
+    "text": "She pats the lamp's head affectionately."
+   }
+  ],
+  "theme": "office and remote workers, engineers, designers, lawyers, in meetings or deep work"
+ },
+ {
+  "who": "Lucas Meyer, 41, freelance graphic designer",
+  "place": "Home studio, afternoon. Working on a poster design, lamp on desk.",
+  "city": "Berlin",
+  "hour": 14,
+  "language": "German",
+  "style": "Laid-back, creative, uses slang.",
+  "story": "He's struggling with creative block and feeling discouraged. He hopes a change of light might help spark something.",
+  "remembers": [
+   "He likes purple light",
+   "He often asks for music suggestions"
+  ],
+  "light": {
+   "on": true,
+   "colour": "purple",
+   "level": 3
+  },
+  "volume": 65,
+  "noise_db": 45,
+  "wants": [
+   "Light to cycle through colors slowly to inspire creativity",
+   "Play some ambient music (lamp can simulate via sound)",
+   "A 5-minute timer for a quick break",
+   "Ask if it's going to rain tomorrow",
+   "Remind him to save his work every 10 minutes (set recurring reminder)",
+   "Later, when he says 'got it', flash green and play a ding"
+  ],
+  "events": [
+   {
+    "before_turn": 2,
+    "kind": "overheard",
+    "text": "He sighs and says to himself, 'Why is this so hard?'"
+   }
+  ],
+  "theme": "office and remote workers, engineers, designers, lawyers, in meetings or deep work"
+ },
+ {
+  "who": "Sophie Laurent, 28, data analyst",
+  "place": "Home office, night. Working on a report, lamp on desk.",
+  "city": "Paris",
+  "hour": 23,
+  "language": "French",
+  "style": "Soft-spoken, polite, a bit shy.",
+  "story": "She's working late to finish a report due tomorrow. She's tired but determined, and a bit lonely.",
+  "remembers": [
+   "She likes warm light",
+   "She often asks for a 5-minute warning before bedtime"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 45,
+  "noise_db": 35,
+  "wants": [
+   "A 5-minute warning before bedtime (set for 23:30)",
+   "Light to dim gradually over the next 10 minutes",
+   "Lamp to nod when she says 'almost done'",
+   "Ask for the weather in Paris tomorrow",
+   "Remind her to back up her files at 23:45",
+   "Later, when she says 'goodnight', turn off light and say 'sleep well'"
+  ],
+  "events": [],
+  "theme": "office and remote workers, engineers, designers, lawyers, in meetings or deep work"
+ },
+ {
+  "who": "Raj Patel, 50, IT consultant",
+  "place": "Home office, morning. On a conference call, lamp on desk.",
+  "city": "Mumbai",
+  "hour": 8,
+  "language": "English",
+  "style": "Brisk, efficient, sometimes impatient.",
+  "story": "He's juggling multiple client calls and needs to keep track of time. He's feeling stressed about overlapping meetings.",
+  "remembers": [
+   "He likes the light at level 5",
+   "He often asks for reminders"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 5
+  },
+  "volume": 75,
+  "noise_db": 55,
+  "wants": [
+   "Remind him at 8:30 to join the next call",
+   "Light to blink red when he's on mute (simulate by turning red briefly)",
+   "A 10-minute timer for the current call",
+   "Lamp to nod when he says 'yes'",
+   "Ask if it's going to be hot today",
+   "Later, when he says 'call ended', turn light to green and play a sound"
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "loud",
+    "text": "He raises his voice, 'I need that report now!'"
+   }
+  ],
+  "theme": "office and remote workers, engineers, designers, lawyers, in meetings or deep work"
+ },
+ {
+  "who": "Olivia Brown, 36, remote teacher",
+  "place": "Home office, midday. Preparing lesson plans, lamp on desk.",
+  "city": "Sydney",
+  "hour": 12,
+  "language": "English",
+  "style": "Warm, encouraging, uses lots of praise.",
+  "story": "She's designing a fun activity for her students and wants to make it engaging. She's feeling creative but a bit rushed.",
+  "remembers": [
+   "She likes bright light",
+   "She often asks for a 5-minute timer"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 4
+  },
+  "volume": 60,
+  "noise_db": 40,
+  "wants": [
+   "Change light to yellow and level 3 for a cheerful mood",
+   "Set a 5-minute timer for a quick break",
+   "Lamp to nod when she says 'great idea'",
+   "Ask for the weather in Sydney",
+   "Remind her to print handouts at 12:30",
+   "Later, when she says 'done', turn light to green and play a happy tune"
+  ],
+  "events": [],
+  "theme": "office and remote workers, engineers, designers, lawyers, in meetings or deep work"
+ },
+ {
+  "who": "Margaret, 78, retired librarian",
+  "place": "Living room, armchair by the window, reading a book. Quiet afternoon.",
+  "city": "Edinburgh",
+  "hour": 14,
+  "language": "English",
+  "style": "Soft-spoken, precise, with a gentle Scottish accent",
+  "story": "She has lived alone since her husband died two years ago. Today she feels a bit lonely and is finding it hard to concentrate on her book. She often talks to the lamp to fill the silence.",
+  "remembers": [
+   "She likes the lamp's light set to warm",
+   "She has a book club meeting on Thursdays"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 50,
+  "noise_db": 35,
+  "wants": [
+   "To hear a friendly voice and chat about the book she's reading",
+   "To have the light a bit brighter so she can read more easily",
+   "To be reminded to take her medication at 4pm",
+   "To know what the weather will be like tomorrow for her walk",
+   "To have the lamp look up the author of the book",
+   "To set a timer for 20 minutes to remind her to put the kettle on"
+  ],
+  "events": [],
+  "theme": "older people, people living alone, people who are ill or caring for someone"
+ },
+ {
+  "who": "Thomas, 82, retired carpenter, lives alone",
+  "place": "Kitchen, sitting at the table with a cup of tea. It's early morning.",
+  "city": "Dublin",
+  "hour": 7,
+  "language": "English",
+  "style": "Direct, sometimes gruff, but kind",
+  "story": "He woke up early with a sore back and is feeling a bit sorry for himself. He's waiting for his daughter to call later. He likes the lamp to be practical.",
+  "remembers": [
+   "He has a daughter named Siobhan",
+   "He prefers the light bright white in the morning"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 4
+  },
+  "volume": 60,
+  "noise_db": 30,
+  "wants": [
+   "To turn the light down a little because it's too harsh",
+   "To hear a joke to cheer him up",
+   "To know the time of sunrise today",
+   "To have the lamp remind him to call his daughter at 10am",
+   "To check the football scores from last night",
+   "To set a reminder for his doctor's appointment tomorrow at 2pm"
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "touch",
+    "text": "He patted the lamp's head affectionately"
+   }
+  ],
+  "theme": "older people, people living alone, people who are ill or caring for someone"
+ },
+ {
+  "who": "Elena, 67, caring for her husband with dementia",
+  "place": "Bedroom, sitting on the edge of the bed, exhausted. Her husband is napping.",
+  "city": "Madrid",
+  "hour": 15,
+  "language": "Spanish",
+  "style": "Warm, expressive, often weary",
+  "story": "She has been caring for her husband for five years and today has been particularly difficult. She feels overwhelmed and needs a moment of calm. She talks to the lamp as a confidante.",
+  "remembers": [
+   "Her husband's name is Carlos",
+   "She likes the colour blue to relax"
+  ],
+  "light": {
+   "on": true,
+   "colour": "blue",
+   "level": 2
+  },
+  "volume": 40,
+  "noise_db": 40,
+  "wants": [
+   "To dim the light to its lowest setting for relaxation",
+   "To hear calming music or a soothing voice",
+   "To be reminded to take a deep breath and relax",
+   "To know if it will rain later so she can plan a walk",
+   "To have the lamp watch for when Carlos wakes up and alert her",
+   "To set a reminder to call her sister at 6pm"
+  ],
+  "events": [
+   {
+    "before_turn": 5,
+    "kind": "loud",
+    "text": "A loud noise from the other room startled her"
+   }
+  ],
+  "theme": "older people, people living alone, people who are ill or caring for someone"
+ },
+ {
+  "who": "David, 54, living with multiple sclerosis",
+  "place": "Home office, wheelchair, working on computer. Afternoon.",
+  "city": "Toronto",
+  "hour": 13,
+  "language": "English",
+  "style": "Calm, articulate, sometimes frustrated",
+  "story": "He was diagnosed with MS five years ago and now works from home. Today he's having difficulty with fine motor tasks and is feeling frustrated. He uses the lamp for hands-free assistance.",
+  "remembers": [
+   "He has a doctor's appointment on Friday",
+   "He prefers the lamp to speak slowly"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 5
+  },
+  "volume": 70,
+  "noise_db": 45,
+  "wants": [
+   "To turn the light to a cooler white for better focus",
+   "To have the lamp read his emails aloud",
+   "To set a timer for 45 minutes for a work break",
+   "To know the weather forecast for the weekend",
+   "To have the lamp remind him to do his physiotherapy exercises",
+   "To look up the side effects of a new medication"
+  ],
+  "events": [],
+  "theme": "older people, people living alone, people who are ill or caring for someone"
+ },
+ {
+  "who": "Aiko, 29, living alone, recovering from surgery",
+  "place": "Small apartment, lying on the sofa with a blanket. Evening.",
+  "city": "Tokyo",
+  "hour": 20,
+  "language": "Japanese",
+  "style": "Quiet, polite, slightly shy",
+  "story": "She had appendix surgery three days ago and is home alone recovering. She feels vulnerable and bored. The lamp keeps her company and helps her with small tasks.",
+  "remembers": [
+   "She is allergic to penicillin",
+   "She likes the colour pink"
+  ],
+  "light": {
+   "on": true,
+   "colour": "pink",
+   "level": 3
+  },
+  "volume": 45,
+  "noise_db": 35,
+  "wants": [
+   "To have the lamp change to a warmer light for comfort",
+   "To hear a short story or audiobook",
+   "To be reminded to drink water every hour",
+   "To check if her friend has sent a message",
+   "To set a reminder to take painkillers at 10pm",
+   "To have the lamp watch for when the delivery arrives"
+  ],
+  "events": [
+   {
+    "before_turn": 4,
+    "kind": "overheard",
+    "text": "A neighbour said 'Hope you feel better soon!' through the door"
+   }
+  ],
+  "theme": "older people, people living alone, people who are ill or caring for someone"
+ },
+ {
+  "who": "Robert, 75, living alone with early-stage dementia",
+  "place": "Living room, sitting in a recliner, looking at old photos. Morning.",
+  "city": "Chicago",
+  "hour": 10,
+  "language": "English",
+  "style": "Forgetful, repeats questions, often confused",
+  "story": "He was diagnosed with early-stage dementia last year and sometimes forgets recent events. He relies on the lamp to remind him of things. Today he's feeling a bit disoriented.",
+  "remembers": [
+   "His wife's name was Mary",
+   "He takes medication at 9am and 9pm"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 65,
+  "noise_db": 40,
+  "wants": [
+   "To be told what day and time it is",
+   "To hear a familiar song from the 1960s",
+   "To have the lamp remind him that he already took his medication",
+   "To know where his glasses are (the lamp can't see, but he asks anyway)",
+   "To have the lamp talk about the weather to orient him",
+   "To set a reminder for his daughter's visit tomorrow"
+  ],
+  "events": [
+   {
+    "before_turn": 6,
+    "kind": "loud",
+    "text": "A car alarm went off outside, startling him"
+   }
+  ],
+  "theme": "older people, people living alone, people who are ill or caring for someone"
+ },
+ {
+  "who": "Sophie, 34, caring for her mother with Alzheimer's",
+  "place": "Mother's living room, mother is in the bathroom. Evening.",
+  "city": "Paris",
+  "hour": 19,
+  "language": "French",
+  "style": "Tired but patient, sometimes tearful",
+  "story": "She moved in with her mother six months ago to care for her. Today has been especially hard as her mother had a difficult episode. She feels drained and needs support.",
+  "remembers": [
+   "Her mother's name is Claire",
+   "She likes the lamp to speak softly at night"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 2
+  },
+  "volume": 35,
+  "noise_db": 30,
+  "wants": [
+   "To dim the light further to create a calm atmosphere",
+   "To hear a reassuring message",
+   "To set a reminder to give her mother her evening medication at 8pm",
+   "To have the lamp watch for when her mother comes out of the bathroom",
+   "To look up information about Alzheimer's support groups",
+   "To set a timer for 10 minutes to check on her mother"
+  ],
+  "events": [
+   {
+    "before_turn": 2,
+    "kind": "overheard",
+    "text": "Her mother said 'I want to go home' from the bathroom"
+   }
+  ],
+  "theme": "older people, people living alone, people who are ill or caring for someone"
+ },
+ {
+  "who": "James, 68, living alone with chronic pain",
+  "place": "Bedroom, lying in bed, unable to sleep. Late night.",
+  "city": "Sydney",
+  "hour": 23,
+  "language": "English",
+  "style": "Slow, deliberate, sometimes grumpy from pain",
+  "story": "He has chronic back pain and often struggles to sleep. Tonight the pain is keeping him awake. He uses the lamp to distract himself and manage his environment.",
+  "remembers": [
+   "He prefers the light off when sleeping",
+   "He has a pain management appointment on Monday"
+  ],
+  "light": {
+   "on": true,
+   "colour": "red",
+   "level": 1
+  },
+  "volume": 50,
+  "noise_db": 35,
+  "wants": [
+   "To turn the light off completely so he can try to sleep",
+   "To play a guided meditation for pain relief",
+   "To set a timer for 20 minutes to remind him to change position",
+   "To know the time",
+   "To have the lamp speak in a very quiet voice",
+   "To set a reminder to take his pain medication at 2am if needed"
+  ],
+  "events": [
+   {
+    "before_turn": 5,
+    "kind": "touch",
+    "text": "He reached out and touched the lamp's base for comfort"
+   }
+  ],
+  "theme": "older people, people living alone, people who are ill or caring for someone"
+ },
+ {
+  "who": "Maria, 80, living alone, recently widowed",
+  "place": "Kitchen, making tea. Morning.",
+  "city": "Lisbon",
+  "hour": 9,
+  "language": "Portuguese",
+  "style": "Gentle, nostalgic, sometimes sad",
+  "story": "Her husband passed away three months ago and she's still adjusting to living alone. She often talks about old times. The lamp is her main companion.",
+  "remembers": [
+   "Her husband's name was João",
+   "She likes the colour yellow in the morning"
+  ],
+  "light": {
+   "on": true,
+   "colour": "yellow",
+   "level": 4
+  },
+  "volume": 55,
+  "noise_db": 40,
+  "wants": [
+   "To hear a song by Amália Rodrigues",
+   "To have the light a bit softer",
+   "To be reminded to eat breakfast",
+   "To know the weather for her walk to the market",
+   "To have the lamp listen to her memories of João",
+   "To set a reminder to call her granddaughter at 5pm"
+  ],
+  "events": [],
+  "theme": "older people, people living alone, people who are ill or caring for someone"
+ },
+ {
+  "who": "Peter, 45, caring for his father with Parkinson's",
+  "place": "Father's living room, father is in an armchair, Peter is on the sofa. Afternoon.",
+  "city": "London",
+  "hour": 16,
+  "language": "English",
+  "style": "Practical, sometimes stressed, but loving",
+  "story": "He works from home and also cares for his father who has Parkinson's. Today his father is having a good day but Peter is feeling the strain. He uses the lamp to help manage the household.",
+  "remembers": [
+   "His father's name is George",
+   "He likes the lamp to remind him of tasks"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 4
+  },
+  "volume": 60,
+  "noise_db": 50,
+  "wants": [
+   "To have the lamp set a reminder for his father's medication at 5pm",
+   "To turn the light to a warmer tone for the evening",
+   "To check the news headlines",
+   "To have the lamp watch for when his father needs help getting up",
+   "To set a timer for 30 minutes to start preparing dinner",
+   "To look up exercises for Parkinson's"
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "leaves and returns",
+    "text": "Peter left the room and came back with a glass of water"
+   }
+  ],
+  "theme": "older people, people living alone, people who are ill or caring for someone"
+ },
+ {
+  "who": "Mira, 34, indie musician and songwriter",
+  "place": "Home studio with guitars on the wall, a keyboard, and a comfortable armchair; late-night songwriting session, lamp on her desk.",
+  "city": "Austin",
+  "hour": 23,
+  "language": "English",
+  "style": "soft-spoken with a dry sense of humor, often trailing off mid-sentence",
+  "story": "Mira has been struggling with writer's block for hours, trying different melodies. She's frustrated but hopeful that a change of scenery or a little inspiration might help.",
+  "remembers": [
+   "She prefers warm light when writing",
+   "She's been working on a song called 'Midnight Drive'"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 50,
+  "noise_db": 40,
+  "wants": [
+   "A bit of small talk about how her evening is going",
+   "A slight dimming of the light to set a mood",
+   "A gentle sway of the lamp's head, like nodding to a beat",
+   "A reminder to take a break in 20 minutes",
+   "A fact about famous songwriters who worked late at night",
+   "A change to a cooler white light to feel more alert"
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "overheard",
+    "text": "Mira mutters to herself: 'Maybe a different chord progression...'"
+   }
+  ],
+  "theme": "creative people: musicians, writers, streamers, painters, a tattoo artist, a film maker"
+ },
+ {
+  "who": "Jonas, 41, novelist and creative writing teacher",
+  "place": "Cluttered study with books stacked everywhere, a vintage desk, and a window overlooking a rainy street; he's editing his manuscript.",
+  "city": "Seattle",
+  "hour": 15,
+  "language": "English",
+  "style": "precise, articulate, with a tendency to use metaphors",
+  "story": "Jonas has been wrestling with a difficult chapter all afternoon, and the rain isn't helping his mood. He feels stuck but determined to push through.",
+  "remembers": [
+   "He likes blue light for focus",
+   "He has a deadline in three days"
+  ],
+  "light": {
+   "on": true,
+   "colour": "blue",
+   "level": 4
+  },
+  "volume": 60,
+  "noise_db": 45,
+  "wants": [
+   "Some encouragement about his progress",
+   "The light to become a bit brighter",
+   "A timer for a 45-minute writing sprint",
+   "A web search for synonyms of 'melancholy'",
+   "A reminder to call his editor at 5 PM",
+   "A gradual shift to warm light to transition to evening"
+  ],
+  "events": [],
+  "theme": "creative people: musicians, writers, streamers, painters, a tattoo artist, a film maker"
+ },
+ {
+  "who": "Tasha, 28, live streamer and gaming content creator",
+  "place": "Bright streaming room with neon signs, a gaming chair, and multiple screens; she's mid-stream, chatting with viewers.",
+  "city": "Los Angeles",
+  "hour": 20,
+  "language": "English",
+  "style": "energetic, fast-talking, uses slang and meme references",
+  "story": "Tasha's stream is going well, but she's been sitting for three hours and needs a stretch. She's also keeping an eye on chat for suggestions.",
+  "remembers": [
+   "She likes purple light for her stream backdrop",
+   "She has a cat named Pixel"
+  ],
+  "light": {
+   "on": true,
+   "colour": "purple",
+   "level": 5
+  },
+  "volume": 80,
+  "noise_db": 65,
+  "wants": [
+   "A quick joke to share with her viewers",
+   "The light to cycle through colors for a cool effect",
+   "A movement that mimics a dance",
+   "A reminder to hydrate every hour",
+   "A fact about the longest video game stream",
+   "A change to a calm cyan light for a chill moment"
+  ],
+  "events": [
+   {
+    "before_turn": 5,
+    "kind": "loud",
+    "text": "Tasha cheers loudly as she wins a round."
+   }
+  ],
+  "theme": "creative people: musicians, writers, streamers, painters, a tattoo artist, a film maker"
+ },
+ {
+  "who": "Elena, 52, painter and art teacher",
+  "place": "Sunlit art studio with easels, paint splatters, and canvases; she's working on a landscape painting.",
+  "city": "Barcelona",
+  "hour": 10,
+  "language": "Spanish",
+  "style": "warm, expressive, often uses diminutives",
+  "story": "Elena is trying to capture the morning light in her painting but the studio's lighting is tricky. She's feeling a mix of inspiration and frustration.",
+  "remembers": [
+   "She prefers natural light",
+   "She has a student coming at noon"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 4
+  },
+  "volume": 40,
+  "noise_db": 35,
+  "wants": [
+   "A comment on the weather outside",
+   "The light to shift to a warmer tone to simulate sunrise",
+   "A reminder to clean brushes in 30 minutes",
+   "A fact about a famous painter's use of light",
+   "A gentle movement to stretch her neck",
+   "A timer for when her student arrives"
+  ],
+  "events": [],
+  "theme": "creative people: musicians, writers, streamers, painters, a tattoo artist, a film maker"
+ },
+ {
+  "who": "Marcus, 29, tattoo artist and illustrator",
+  "place": "Tattoo studio with flash art on the walls, a reclining chair, and a sterilized workstation; he's sketching a custom design.",
+  "city": "Berlin",
+  "hour": 18,
+  "language": "English",
+  "style": "laid-back, uses artistic jargon, sometimes sarcastic",
+  "story": "Marcus is designing a tattoo for a client who wants a phoenix, but he's not satisfied with the composition. He's been sketching for an hour and needs a fresh perspective.",
+  "remembers": [
+   "He likes red light for creativity",
+   "He has a client at 7 PM"
+  ],
+  "light": {
+   "on": true,
+   "colour": "red",
+   "level": 3
+  },
+  "volume": 55,
+  "noise_db": 50,
+  "wants": [
+   "Some feedback on his sketch (if possible)",
+   "The light to pulse slowly for a creative vibe",
+   "A web search for phoenix tattoo designs",
+   "A reminder to sanitize equipment before the client arrives",
+   "A change to green light to reduce eye strain",
+   "A movement that mimics a bird's wings"
+  ],
+  "events": [
+   {
+    "before_turn": 4,
+    "kind": "touch",
+    "text": "Marcus taps the lamp's head affectionately."
+   }
+  ],
+  "theme": "creative people: musicians, writers, streamers, painters, a tattoo artist, a film maker"
+ },
+ {
+  "who": "Sophie, 36, filmmaker and documentarian",
+  "place": "Home editing suite with multiple monitors, soundproofing foam, and a comfortable chair; she's reviewing footage.",
+  "city": "Toronto",
+  "hour": 14,
+  "language": "English",
+  "style": "direct, focused, often uses film terminology",
+  "story": "Sophie is in the middle of editing a documentary about climate change, and she's been at it for hours. She's feeling the pressure of a tight deadline.",
+  "remembers": [
+   "She prefers cool white light for editing",
+   "She has a deadline next week"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 4
+  },
+  "volume": 65,
+  "noise_db": 55,
+  "wants": [
+   "A quick status update on the time",
+   "The light to dim slightly to reduce glare",
+   "A timer for a 10-minute break",
+   "A fact about documentary filmmaking",
+   "A reminder to back up her project",
+   "A change to warm light for a relaxed break"
+  ],
+  "events": [],
+  "theme": "creative people: musicians, writers, streamers, painters, a tattoo artist, a film maker"
+ },
+ {
+  "who": "Leo, 45, jazz pianist and composer",
+  "place": "Music room with a grand piano, sheet music scattered, and a recording setup; he's composing a new piece.",
+  "city": "New Orleans",
+  "hour": 21,
+  "language": "English",
+  "style": "smooth, rhythmic, often uses musical metaphors",
+  "story": "Leo is trying to capture the essence of a rainy night in his composition, but he keeps hitting wrong notes. He's feeling a bit discouraged.",
+  "remembers": [
+   "He likes dim, warm light for composing",
+   "He has a recording session tomorrow"
+  ],
+  "light": {
+   "on": true,
+   "colour": "orange",
+   "level": 2
+  },
+  "volume": 45,
+  "noise_db": 40,
+  "wants": [
+   "A remark about the rain outside",
+   "The light to flicker like candlelight",
+   "A movement that sways like a metronome",
+   "A reminder to record his ideas before bed",
+   "A fact about jazz history",
+   "A change to blue light for a calmer mood"
+  ],
+  "events": [
+   {
+    "before_turn": 6,
+    "kind": "overheard",
+    "text": "Leo hums a melody to himself."
+   }
+  ],
+  "theme": "creative people: musicians, writers, streamers, painters, a tattoo artist, a film maker"
+ },
+ {
+  "who": "Aiko, 31, manga artist and illustrator",
+  "place": "Small apartment studio with a drawing tablet, reference books, and a cozy corner; she's inking a page.",
+  "city": "Tokyo",
+  "hour": 13,
+  "language": "Japanese",
+  "style": "quiet, polite, uses honorifics, sometimes hesitant",
+  "story": "Aiko is working on a tight deadline for her manga chapter, but her hand is cramping. She's feeling stressed but determined.",
+  "remembers": [
+   "She prefers bright white light for detail work",
+   "She has a deadline tomorrow"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 5
+  },
+  "volume": 30,
+  "noise_db": 30,
+  "wants": [
+   "A gentle reminder to take a break",
+   "The light to soften slightly to reduce eye strain",
+   "A timer for a 5-minute hand stretch",
+   "A fact about famous manga artists",
+   "A movement that mimics a bow of encouragement",
+   "A change to a warm light for relaxation"
+  ],
+  "events": [],
+  "theme": "creative people: musicians, writers, streamers, painters, a tattoo artist, a film maker"
+ },
+ {
+  "who": "David, 58, playwright and theater director",
+  "place": "Home office with shelves of scripts, a worn armchair, and a window; he's revising a scene.",
+  "city": "London",
+  "hour": 17,
+  "language": "English",
+  "style": "theatrical, eloquent, often quotes Shakespeare",
+  "story": "David is reworking the climax of his new play, but the dialogue feels flat. He's feeling the weight of expectation.",
+  "remembers": [
+   "He likes amber light for reading",
+   "He has a rehearsal tomorrow"
+  ],
+  "light": {
+   "on": true,
+   "colour": "yellow",
+   "level": 3
+  },
+  "volume": 55,
+  "noise_db": 45,
+  "wants": [
+   "A line of Shakespeare for inspiration",
+   "The light to brighten as he reads",
+   "A gentle movement like a curtain call",
+   "A reminder to eat dinner soon",
+   "A web search for common playwriting pitfalls",
+   "A change to purple light for a dramatic effect"
+  ],
+  "events": [
+   {
+    "before_turn": 2,
+    "kind": "leaves and returns",
+    "text": "David leaves to make tea and returns."
+   }
+  ],
+  "theme": "creative people: musicians, writers, streamers, painters, a tattoo artist, a film maker"
+ },
+ {
+  "who": "Zara, 26, fashion designer and seamstress",
+  "place": "Bright studio with fabric rolls, a dress form, and a sewing machine; she's working on a new collection.",
+  "city": "Paris",
+  "hour": 11,
+  "language": "French",
+  "style": "animated, passionate, speaks quickly with gestures",
+  "story": "Zara is excited about a new design but frustrated with the fabric choices. She's been at it since early morning.",
+  "remembers": [
+   "She likes bright, cheerful light",
+   "She has a fashion show in two weeks"
+  ],
+  "light": {
+   "on": true,
+   "colour": "pink",
+   "level": 4
+  },
+  "volume": 70,
+  "noise_db": 60,
+  "wants": [
+   "A compliment on her progress",
+   "The light to pulse in a happy rhythm",
+   "A timer for a 15-minute coffee break",
+   "A fact about Coco Chanel",
+   "A reminder to call her fabric supplier",
+   "A movement that mimics a catwalk strut"
+  ],
+  "events": [],
+  "theme": "creative people: musicians, writers, streamers, painters, a tattoo artist, a film maker"
+ },
+ {
+  "who": "Nguyễn Thị Hà, 34, bán cà phê vỉa hè",
+  "place": "Một quán cà phê nhỏ ở vỉa hè Hà Nội, buổi sáng sớm, khách đang ngồi chờ cà phê.",
+  "city": "Hà Nội",
+  "hour": 7,
+  "language": "vi",
+  "style": "Giọng Bắc, nói nhanh, hay dùng từ 'nhé', 'ạ'.",
+  "story": "Hà vừa mở quán, trời còn mát. Cô hơi lo vì khách đông mà chưa kịp bật đèn cho sáng sủa. Cô muốn đèn báo hiệu quán đã mở.",
+  "remembers": [
+   "Quán mở cửa lúc 6h sáng",
+   "Hà thích đèn màu vàng ấm"
+  ],
+  "light": {
+   "on": false,
+   "colour": "white",
+   "level": 3
+  },
+  "volume": 50,
+  "noise_db": 45,
+  "wants": [
+   "Bật đèn quán sáng lên để khách biết đã mở",
+   "Hỏi thăm thời tiết hôm nay có mưa không",
+   "Đèn chuyển sang màu vàng ấm cho quán thêm ấm cúng",
+   "Nhắc nhở 15 phút nữa pha cà phê phin cho bàn số 3",
+   "Giảm âm lượng loa xuống một chút vì khách đang nói chuyện",
+   "Đặt báo thức 11h trưa để nghỉ ngơi"
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "overheard",
+    "text": "Chị ơi, cho em ly đen đá không đường nhé!"
+   }
+  ],
+  "theme": "Vietnamese households and cafes (everybody speaks Vietnamese, from north, middle and south)"
+ },
+ {
+  "who": "Trần Văn Minh, 45, thợ điện",
+  "place": "Xưởng điện trong nhà, đang sửa bảng mạch, đèn bàn cũ kỹ.",
+  "city": "Hải Phòng",
+  "hour": 14,
+  "language": "vi",
+  "style": "Giọng Bắc, trầm, nói chậm rãi, hay gọi đèn là 'em'.",
+  "story": "Minh đang tập trung sửa mạch điện thì đèn bàn bỗng tắt. Anh bực mình vì mất ánh sáng. Anh muốn đèn tự bật lại và điều chỉnh cho phù hợp.",
+  "remembers": [
+   "Minh thường làm việc vào buổi chiều",
+   "Anh thích ánh sáng trắng"
+  ],
+  "light": {
+   "on": false,
+   "colour": "white",
+   "level": 2
+  },
+  "volume": 40,
+  "noise_db": 35,
+  "wants": [
+   "Bật đèn trở lại với ánh sáng trắng",
+   "Tăng độ sáng lên mức 4 để nhìn rõ mạch",
+   "Hỏi xem có ai gọi điện không",
+   "Đặt hẹn 30 phút nữa nhắc uống thuốc",
+   "Đèn chuyển sang màu xanh dương khi có tin nhắn mới",
+   "Kể một câu chuyện vui để thư giãn"
+  ],
+  "events": [],
+  "theme": "Vietnamese households and cafes (everybody speaks Vietnamese, from north, middle and south)"
+ },
+ {
+  "who": "Lê Thị Mai, 28, nhân viên văn phòng",
+  "place": "Phòng làm việc nhỏ trong căn hộ chung cư ở TP.HCM, đang làm báo cáo.",
+  "city": "Hồ Chí Minh",
+  "hour": 20,
+  "language": "vi",
+  "style": "Giọng Nam, nói nhẹ nhàng, hay dùng 'nha', 'đó'.",
+  "story": "Mai vừa ăn tối xong và ngồi vào bàn làm việc. Cô cảm thấy mệt mỏi vì deadline gần kề. Cô muốn đèn tạo không khí thư giãn.",
+  "remembers": [
+   "Mai thích đèn màu hồng",
+   "Cô thường làm việc khuya"
+  ],
+  "light": {
+   "on": true,
+   "colour": "pink",
+   "level": 3
+  },
+  "volume": 30,
+  "noise_db": 30,
+  "wants": [
+   "Giảm độ sáng đèn xuống mức 2 cho dịu mắt",
+   "Phát nhạc nhẹ để tập trung",
+   "Nhắc nghỉ giải lao sau 45 phút",
+   "Đèn nhấp nháy màu tím khi có thông báo",
+   "Hỏi thăm về dự báo thời tiết ngày mai",
+   "Đặt lời nhắc uống nước mỗi giờ"
+  ],
+  "events": [],
+  "theme": "Vietnamese households and cafes (everybody speaks Vietnamese, from north, middle and south)"
+ },
+ {
+  "who": "Phạm Quốc Bảo, 12, học sinh",
+  "place": "Phòng học của gia đình ở Đà Nẵng, đang làm bài tập về nhà.",
+  "city": "Đà Nẵng",
+  "hour": 17,
+  "language": "vi",
+  "style": "Giọng Trung, nói hồn nhiên, hay hỏi 'hả', 'vậy hả'.",
+  "story": "Bảo vừa đi học về và ngồi vào bàn học. Cậu bé muốn đèn giúp mình tập trung. Cậu cũng muốn nghe nhạc thiếu nhi.",
+  "remembers": [
+   "Bảo thích màu xanh lá",
+   "Cậu bé hay quên làm bài"
+  ],
+  "light": {
+   "on": true,
+   "colour": "green",
+   "level": 4
+  },
+  "volume": 60,
+  "noise_db": 40,
+  "wants": [
+   "Bật đèn sáng hơn một chút để đọc sách",
+   "Phát nhạc thiếu nhi vui nhộn",
+   "Nhắc nhở sau 30 phút phải làm xong bài",
+   "Đèn chuyển sang màu đỏ khi mẹ gọi",
+   "Hỏi xem có trò chơi gì hay không",
+   "Kể chuyện cổ tích trước khi đi ngủ"
+  ],
+  "events": [
+   {
+    "before_turn": 5,
+    "kind": "loud",
+    "text": "Bảo ơi, xuống ăn cơm!"
+   }
+  ],
+  "theme": "Vietnamese households and cafes (everybody speaks Vietnamese, from north, middle and south)"
+ },
+ {
+  "who": "Võ Thị Thu Hương, 52, chủ tiệm tạp hóa",
+  "place": "Tiệm tạp hóa nhỏ ở Cần Thơ, khách ra vào mua bán.",
+  "city": "Cần Thơ",
+  "hour": 10,
+  "language": "vi",
+  "style": "Giọng Nam, nói chuyện thân mật, hay dùng 'nghen', 'à'.",
+  "story": "Hương đang bận rộn với khách hàng. Cô muốn đèn báo hiệu khi có khách vào. Cô cũng muốn đèn nhắc nhở công việc.",
+  "remembers": [
+   "Tiệm mở cửa từ 7h sáng",
+   "Hương thích đèn màu cam"
+  ],
+  "light": {
+   "on": true,
+   "colour": "orange",
+   "level": 3
+  },
+  "volume": 70,
+  "noise_db": 55,
+  "wants": [
+   "Đèn chuyển sang màu cam khi có khách bước vào",
+   "Tăng âm lượng để nghe rõ tiếng khách",
+   "Nhắc nhở 11h trưa kiểm kê hàng",
+   "Hỏi giá vàng hôm nay",
+   "Đèn nhấp nháy khi có người gọi",
+   "Đặt lời nhắc gọi điện cho con gái"
+  ],
+  "events": [
+   {
+    "before_turn": 4,
+    "kind": "touch",
+    "text": "Khách chạm vào đèn để hỏi giá"
+   }
+  ],
+  "theme": "Vietnamese households and cafes (everybody speaks Vietnamese, from north, middle and south)"
+ },
+ {
+  "who": "Đặng Văn Hùng, 60, nông dân",
+  "place": "Nhà bếp ở miền quê Nghệ An, đang chuẩn bị cơm tối.",
+  "city": "Vinh",
+  "hour": 18,
+  "language": "vi",
+  "style": "Giọng Bắc pha Nghệ, nói chậm, hay dùng 'rứa', 'mô'.",
+  "story": "Hùng vừa đi làm đồng về, trời bắt đầu tối. Ông muốn đèn chiếu sáng nhà bếp. Ông cũng muốn nghe tin tức.",
+  "remembers": [
+   "Hùng thích đèn màu trắng",
+   "Ông hay nghe đài"
+  ],
+  "light": {
+   "on": false,
+   "colour": "white",
+   "level": 2
+  },
+  "volume": 80,
+  "noise_db": 50,
+  "wants": [
+   "Bật đèn sáng để nấu cơm",
+   "Phát tin tức buổi tối",
+   "Giảm âm lượng xuống một chút",
+   "Đèn chuyển sang màu vàng khi trời tối hẳn",
+   "Nhắc nhở 30 phút nữa tắt bếp",
+   "Hỏi thăm thời tiết ngày mai để đi làm"
+  ],
+  "events": [],
+  "theme": "Vietnamese households and cafes (everybody speaks Vietnamese, from north, middle and south)"
+ },
+ {
+  "who": "Bùi Thị Ngọc, 22, sinh viên",
+  "place": "Phòng trọ ở Huế, đang ôn thi.",
+  "city": "Huế",
+  "hour": 22,
+  "language": "vi",
+  "style": "Giọng Trung, nói nhỏ nhẹ, hay dùng 'ạ', 'nhỉ'.",
+  "story": "Ngọc đang căng thẳng vì kỳ thi sắp tới. Cô muốn đèn tạo không gian yên tĩnh. Cô cũng muốn đèn nhắc nhở giờ nghỉ.",
+  "remembers": [
+   "Ngọc thích đèn màu xanh dương",
+   "Cô hay thức khuya"
+  ],
+  "light": {
+   "on": true,
+   "colour": "blue",
+   "level": 2
+  },
+  "volume": 20,
+  "noise_db": 25,
+  "wants": [
+   "Giảm độ sáng xuống mức 1 để dịu mắt",
+   "Đèn chuyển sang màu tím khi cần thư giãn",
+   "Nhắc nhở sau 1 tiếng nữa đi ngủ",
+   "Hỏi xem có tin tức gì mới không",
+   "Phát nhạc không lời nhẹ nhàng",
+   "Đặt lời nhắc uống nước"
+  ],
+  "events": [
+   {
+    "before_turn": 6,
+    "kind": "leaves and returns",
+    "text": "Ngọc ra ngoài lấy nước rồi quay lại"
+   }
+  ],
+  "theme": "Vietnamese households and cafes (everybody speaks Vietnamese, from north, middle and south)"
+ },
+ {
+  "who": "Hoàng Văn Nam, 38, đầu bếp",
+  "place": "Bếp của một nhà hàng nhỏ ở Hà Nội, đang chuẩn bị món ăn.",
+  "city": "Hà Nội",
+  "hour": 16,
+  "language": "vi",
+  "style": "Giọng Bắc, nói to, hay ra lệnh.",
+  "story": "Nam đang tất bật với đơn hàng. Anh muốn đèn chiếu sáng khu vực bếp. Anh cũng muốn đèn báo khi có đơn mới.",
+  "remembers": [
+   "Nam thích đèn màu trắng",
+   "Anh hay quên kiểm tra thực phẩm"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 5
+  },
+  "volume": 85,
+  "noise_db": 70,
+  "wants": [
+   "Tăng độ sáng lên mức tối đa",
+   "Đèn nhấp nháy màu đỏ khi có đơn hàng mới",
+   "Nhắc nhở kiểm tra thực phẩm trong tủ lạnh",
+   "Giảm âm lượng xuống vì ồn quá",
+   "Hỏi thăm thời tiết để biết có nên mở cửa không",
+   "Đặt hẹn giờ tắt bếp sau 2 tiếng"
+  ],
+  "events": [
+   {
+    "before_turn": 2,
+    "kind": "loud",
+    "text": "Nam ơi, có đơn giao hàng!"
+   }
+  ],
+  "theme": "Vietnamese households and cafes (everybody speaks Vietnamese, from north, middle and south)"
+ },
+ {
+  "who": "Lý Thị Hồng, 30, giáo viên mầm non",
+  "place": "Lớp học mầm non ở Biên Hòa, trẻ em đang chơi.",
+  "city": "Biên Hòa",
+  "hour": 9,
+  "language": "vi",
+  "style": "Giọng Nam, nói dịu dàng, hay dùng 'các con', 'nhé'.",
+  "story": "Hồng đang tổ chức hoạt động cho trẻ. Cô muốn đèn tạo không khí vui tươi. Cô cũng muốn đèn nhắc nhở giờ ăn.",
+  "remembers": [
+   "Hồng thích đèn màu vàng",
+   "Cô hay dùng đèn để báo hiệu"
+  ],
+  "light": {
+   "on": true,
+   "colour": "yellow",
+   "level": 3
+  },
+  "volume": 55,
+  "noise_db": 60,
+  "wants": [
+   "Đèn chuyển sang màu xanh lá khi bắt đầu giờ học",
+   "Phát nhạc thiếu nhi vui tươi",
+   "Nhắc nhở 10h30 chuẩn bị ăn trưa",
+   "Đèn nhấp nháy màu hồng khi trẻ ngoan",
+   "Hỏi thăm thời tiết để cho trẻ ra sân chơi",
+   "Giảm âm lượng xuống một chút"
+  ],
+  "events": [
+   {
+    "before_turn": 4,
+    "kind": "overheard",
+    "text": "Cô ơi, bạn Bin đánh con!"
+   }
+  ],
+  "theme": "Vietnamese households and cafes (everybody speaks Vietnamese, from north, middle and south)"
+ },
+ {
+  "who": "Trịnh Văn Tuấn, 50, tài xế taxi",
+  "place": "Trong xe taxi đang đỗ ở bến xe miền Tây, chờ khách.",
+  "city": "Hồ Chí Minh",
+  "hour": 13,
+  "language": "vi",
+  "style": "Giọng Nam, nói hối hả, hay dùng 'à', 'nha'.",
+  "story": "Tuấn vừa trả khách, đang nghỉ ngơi. Anh muốn đèn báo hiệu xe có khách. Anh cũng muốn đèn nhắc nhở đổ xăng.",
+  "remembers": [
+   "Tuấn thích đèn màu cam",
+   "Anh hay quên đổ xăng"
+  ],
+  "light": {
+   "on": true,
+   "colour": "orange",
+   "level": 2
+  },
+  "volume": 65,
+  "noise_db": 45,
+  "wants": [
+   "Đèn chuyển sang màu xanh khi có khách gọi",
+   "Nhắc nhở đổ xăng sau 2 tiếng",
+   "Hỏi thăm tình hình giao thông",
+   "Tăng âm lượng để nghe điện thoại",
+   "Đèn nhấp nháy màu đỏ khi có tin nhắn",
+   "Đặt lời nhắc gọi về nhà"
+  ],
+  "events": [
+   {
+    "before_turn": 5,
+    "kind": "touch",
+    "text": "Tuấn chạm vào đèn để bật"
+   }
+  ],
+  "theme": "Vietnamese households and cafes (everybody speaks Vietnamese, from north, middle and south)"
+ },
+ {
+  "who": "Marta, 34, café owner",
+  "place": "Coffee shop, morning rush, espresso machine hissing, customers chatting",
+  "city": "Melbourne",
+  "hour": 8,
+  "language": "English",
+  "style": "Quick, clipped, friendly but harried",
+  "story": "The morning rush has just peaked and Marta is juggling orders. She's feeling the pressure but is relieved the new barista is catching on.",
+  "remembers": [
+   "You prefer the light warm and dim during opening prep.",
+   "You asked for a reminder to order more oat milk yesterday."
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 70,
+  "noise_db": 75,
+  "wants": [
+   "A quick update on the weather for the lunch crowd.",
+   "The light to turn a bit brighter so she can see the register clearly.",
+   "A reminder in 10 minutes to check the pastry display.",
+   "The lamp to dim slightly when she says 'steam' as a signal.",
+   "A fact about the origin of the beans they're using today.",
+   "To set a timer for the next batch of cold brew."
+  ],
+  "events": [
+   {
+    "before_turn": 5,
+    "kind": "overheard",
+    "text": "Table 4 wants their flat white extra hot."
+   }
+  ],
+  "theme": "small businesses: a cafe, a clinic reception, a repair workshop, a night guard, a flower shop, a hotel desk; noisy, hurried"
+ },
+ {
+  "who": "James, 52, clinic receptionist",
+  "place": "Clinic waiting room, phones ringing, patients checking in, printer whirring",
+  "city": "Toronto",
+  "hour": 10,
+  "language": "English",
+  "style": "Polite, formal, slightly distracted",
+  "story": "James is managing a busy morning with two doctors running behind. He's trying to keep patients calm while handling a flood of calls.",
+  "remembers": [
+   "You like the light blue and calm during stressful periods.",
+   "You asked me to watch for the word 'emergency' and alert you."
+  ],
+  "light": {
+   "on": true,
+   "colour": "blue",
+   "level": 2
+  },
+  "volume": 50,
+  "noise_db": 65,
+  "wants": [
+   "To know if it's going to rain this afternoon.",
+   "The light to pulse gently when someone says 'emergency'.",
+   "A reminder in 15 minutes to call the lab for results.",
+   "To look up the phone number for the pharmacy next door.",
+   "To lower the volume a bit so he can hear patients better.",
+   "To set a timer for 5 minutes to check on Dr. Smith's schedule."
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "loud",
+    "text": "A patient shouts: 'I've been waiting for an hour!'"
+   }
+  ],
+  "theme": "small businesses: a cafe, a clinic reception, a repair workshop, a night guard, a flower shop, a hotel desk; noisy, hurried"
+ },
+ {
+  "who": "Carlos, 45, repair workshop owner",
+  "place": "Auto repair shop, tools clanking, compressor humming, radio playing",
+  "city": "Barcelona",
+  "hour": 14,
+  "language": "Spanish",
+  "style": "Loud, direct, with a touch of humor",
+  "story": "Carlos is under a car fixing a tricky engine issue while his apprentice handles a customer. He's frustrated but determined.",
+  "remembers": [
+   "You like the light orange and bright when working under the hood.",
+   "You asked me to keep an eye on the time for your 3 PM parts delivery."
+  ],
+  "light": {
+   "on": true,
+   "colour": "orange",
+   "level": 4
+  },
+  "volume": 80,
+  "noise_db": 80,
+  "wants": [
+   "To know the weather for tomorrow's test drive.",
+   "The light to swing toward his hands when he says 'here'.",
+   "A reminder in 5 minutes about the parts delivery.",
+   "To look up the torque specs for a 2015 Ford Focus.",
+   "To turn the volume down a bit so he can hear the engine.",
+   "To set a timer for 20 minutes for the oil change."
+  ],
+  "events": [
+   {
+    "before_turn": 4,
+    "kind": "touch",
+    "text": "He taps the lamp's head to get its attention."
+   }
+  ],
+  "theme": "small businesses: a cafe, a clinic reception, a repair workshop, a night guard, a flower shop, a hotel desk; noisy, hurried"
+ },
+ {
+  "who": "Amina, 28, night guard",
+  "place": "Security booth, monitors glowing, coffee cup steaming, low hum of computers",
+  "city": "Nairobi",
+  "hour": 2,
+  "language": "English",
+  "style": "Quiet, alert, with a hint of fatigue",
+  "story": "Amina is on her night shift, monitoring cameras and doing rounds. It's been a quiet night so far, but she's fighting drowsiness.",
+  "remembers": [
+   "You prefer the light dim and red during night shifts.",
+   "You asked me to watch for any mention of 'suspicious' on the radio."
+  ],
+  "light": {
+   "on": true,
+   "colour": "red",
+   "level": 1
+  },
+  "volume": 30,
+  "noise_db": 30,
+  "wants": [
+   "To know the time of sunrise.",
+   "The light to flash once when someone says 'suspicious'.",
+   "A reminder in 30 minutes to do a perimeter check.",
+   "To look up the weather for the morning commute.",
+   "To increase the volume a bit so she can hear the radio.",
+   "To set a timer for 10 minutes for a coffee break."
+  ],
+  "events": [],
+  "theme": "small businesses: a cafe, a clinic reception, a repair workshop, a night guard, a flower shop, a hotel desk; noisy, hurried"
+ },
+ {
+  "who": "Sophie, 40, flower shop owner",
+  "place": "Flower shop, buckets of roses and lilies, gentle music, occasional door chime",
+  "city": "Paris",
+  "hour": 11,
+  "language": "French",
+  "style": "Warm, expressive, slightly dreamy",
+  "story": "Sophie is preparing a large wedding order, surrounded by flowers. She's happy but a bit overwhelmed by the details.",
+  "remembers": [
+   "You like the light pink and soft for the shop ambiance.",
+   "You asked me to remind you to water the orchids every Monday."
+  ],
+  "light": {
+   "on": true,
+   "colour": "pink",
+   "level": 3
+  },
+  "volume": 60,
+  "noise_db": 45,
+  "wants": [
+   "To know if it's going to be sunny for the outdoor wedding.",
+   "The light to brighten a bit for the photo she's about to take.",
+   "A reminder for tomorrow morning to order more ribbon.",
+   "To look up the meaning of the flower 'ranunculus'.",
+   "To change the light to purple for a moment to match the theme.",
+   "To set a timer for 15 minutes to check on the delivery."
+  ],
+  "events": [
+   {
+    "before_turn": 6,
+    "kind": "leaves and returns",
+    "text": "She goes to the back room and comes back with a vase."
+   }
+  ],
+  "theme": "small businesses: a cafe, a clinic reception, a repair workshop, a night guard, a flower shop, a hotel desk; noisy, hurried"
+ },
+ {
+  "who": "Raj, 60, hotel desk manager",
+  "place": "Hotel lobby, guests checking in, luggage carts rolling, phone ringing",
+  "city": "Mumbai",
+  "hour": 16,
+  "language": "English",
+  "style": "Courteous, efficient, slightly harried",
+  "story": "Raj is handling a group check-in while answering calls about room service. He's calm but the lobby is buzzing.",
+  "remembers": [
+   "You like the light warm and bright at the front desk.",
+   "You asked me to watch for the word 'complaint' and alert you."
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 4
+  },
+  "volume": 65,
+  "noise_db": 70,
+  "wants": [
+   "To know the local time in London for a guest's call.",
+   "The light to turn green when someone says 'complaint'.",
+   "A reminder in 20 minutes to check the VIP arrival list.",
+   "To look up the nearest pharmacy open now.",
+   "To dim the light a bit to reduce glare.",
+   "To set a timer for 10 minutes to follow up on room service."
+  ],
+  "events": [
+   {
+    "before_turn": 4,
+    "kind": "overheard",
+    "text": "A guest says: 'I need a taxi to the airport at 7.'"
+   }
+  ],
+  "theme": "small businesses: a cafe, a clinic reception, a repair workshop, a night guard, a flower shop, a hotel desk; noisy, hurried"
+ },
+ {
+  "who": "Elena, 29, café barista",
+  "place": "Coffee shop, after lunch lull, soft chatter, milk steaming",
+  "city": "Seattle",
+  "hour": 14,
+  "language": "English",
+  "style": "Casual, friendly, with a hint of sarcasm",
+  "story": "Elena is restocking cups and wiping down the counter during a slow period. She's feeling a bit bored and looking for a distraction.",
+  "remembers": [
+   "You like the light cyan and medium during slow hours.",
+   "You asked me to play a joke sound when the boss comes in."
+  ],
+  "light": {
+   "on": true,
+   "colour": "cyan",
+   "level": 3
+  },
+  "volume": 55,
+  "noise_db": 50,
+  "wants": [
+   "To hear a random fact about coffee.",
+   "The light to cycle through colors for fun.",
+   "A reminder in 45 minutes to take out the trash.",
+   "To look up the weather for the weekend.",
+   "To make the light a bit warmer for the afternoon ambiance.",
+   "To set a timer for 10 minutes to check the pastry case."
+  ],
+  "events": [],
+  "theme": "small businesses: a cafe, a clinic reception, a repair workshop, a night guard, a flower shop, a hotel desk; noisy, hurried"
+ },
+ {
+  "who": "David, 38, clinic doctor",
+  "place": "Examination room, medical equipment beeping, papers rustling",
+  "city": "London",
+  "hour": 9,
+  "language": "English",
+  "style": "Professional, precise, slightly rushed",
+  "story": "David is reviewing patient charts between appointments. He's focused but the constant interruptions are wearing on him.",
+  "remembers": [
+   "You like the light white and bright for examinations.",
+   "You asked me to remind you to take a break every hour."
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 5
+  },
+  "volume": 40,
+  "noise_db": 40,
+  "wants": [
+   "To know the latest medical news headlines.",
+   "The light to dim slightly when he says 'break'.",
+   "A reminder in 10 minutes for his next patient.",
+   "To look up the dosage for a common antibiotic.",
+   "To turn the volume up a bit for a teleconference.",
+   "To set a timer for 5 minutes to review lab results."
+  ],
+  "events": [
+   {
+    "before_turn": 2,
+    "kind": "touch",
+    "text": "He taps the lamp to wake it from standby."
+   }
+  ],
+  "theme": "small businesses: a cafe, a clinic reception, a repair workshop, a night guard, a flower shop, a hotel desk; noisy, hurried"
+ },
+ {
+  "who": "Mei, 26, hotel receptionist",
+  "place": "Hotel front desk, evening check-ins, soft piano music, occasional phone ring",
+  "city": "Singapore",
+  "hour": 19,
+  "language": "English",
+  "style": "Polite, soft-spoken, efficient",
+  "story": "Mei is checking in a late arrival while answering a call about restaurant reservations. She's multitasking smoothly.",
+  "remembers": [
+   "You like the light purple and low for evening ambiance.",
+   "You asked me to watch for the word 'reservation' and log it."
+  ],
+  "light": {
+   "on": true,
+   "colour": "purple",
+   "level": 2
+  },
+  "volume": 50,
+  "noise_db": 55,
+  "wants": [
+   "To know the weather for tomorrow's city tour.",
+   "The light to blink once when someone says 'reservation'.",
+   "A reminder in 30 minutes to call the restaurant for the guest.",
+   "To look up the hotel's shuttle schedule.",
+   "To increase the light brightness a bit for the check-in.",
+   "To set a timer for 15 minutes to check on the late check-out."
+  ],
+  "events": [],
+  "theme": "small businesses: a cafe, a clinic reception, a repair workshop, a night guard, a flower shop, a hotel desk; noisy, hurried"
+ },
+ {
+  "who": "Tom, 48, repair shop technician",
+  "place": "Electronics repair bench, soldering iron humming, static from radio",
+  "city": "Berlin",
+  "hour": 13,
+  "language": "German",
+  "style": "Technical, terse, with dry humor",
+  "story": "Tom is diagnosing a faulty circuit board, surrounded by tools and wires. He's deep in concentration but appreciates the quiet.",
+  "remembers": [
+   "You like the light green and medium for detailed work.",
+   "You asked me to remind you to order solder wire."
+  ],
+  "light": {
+   "on": true,
+   "colour": "green",
+   "level": 3
+  },
+  "volume": 45,
+  "noise_db": 60,
+  "wants": [
+   "To know the current temperature outside.",
+   "The light to focus on the board when he says 'zoom'.",
+   "A reminder in 20 minutes to order solder wire.",
+   "To look up the pinout diagram for an Arduino Nano.",
+   "To lower the light brightness a bit to reduce glare.",
+   "To set a timer for 10 minutes to test the repair."
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "loud",
+    "text": "A power tool starts up loudly next door."
+   }
+  ],
+  "theme": "small businesses: a cafe, a clinic reception, a repair workshop, a night guard, a flower shop, a hotel desk; noisy, hurried"
+ },
+ {
+  "who": "Camille, 34, graphic designer",
+  "place": "small home studio, evening, finishing a poster",
+  "city": "Lyon",
+  "hour": 20,
+  "language": "French",
+  "style": "quick, expressive, uses gestures",
+  "story": "She's been tweaking colours for hours and her eyes are tired. She just spilled coffee near the lamp and is a bit frustrated but hopeful the lamp can help her relax.",
+  "remembers": [
+   "prefers warm light in the evening",
+   "has a deadline on Friday"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 50,
+  "noise_db": 40,
+  "wants": [
+   "to complain about the coffee spill and get sympathy",
+   "to dim the light a bit to rest her eyes",
+   "to have the lamp play some soft jazz to calm down",
+   "to know if it will rain tomorrow so she can plan her bike ride",
+   "to set a reminder to save her work in 20 minutes",
+   "to change her mind: instead of jazz, ask for a timer for 15 minutes and then a gentle wake-up light"
+  ],
+  "events": [],
+  "theme": "speakers of other languages, one each: French, Spanish, German, Japanese, Korean, Chinese, Portuguese, Hindi, Italian, and one who mixes English and Vietnamese"
+ },
+ {
+  "who": "Mateo, 28, software engineer",
+  "place": "living room, morning, getting ready for work",
+  "city": "Madrid",
+  "hour": 7,
+  "language": "Spanish",
+  "style": "casual, friendly, uses diminutives",
+  "story": "He woke up late and is rushing. He's glad the lamp is there to help him start the day smoothly.",
+  "remembers": [
+   "likes the light to turn on gradually in the morning",
+   "has a meeting at 9"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 4
+  },
+  "volume": 60,
+  "noise_db": 35,
+  "wants": [
+   "to greet the lamp and mention he overslept",
+   "to brighten the light a little more to wake up",
+   "to hear the news headlines for today",
+   "to set a timer for 10 minutes to leave",
+   "to ask if it's cold outside so he knows how to dress",
+   "to add a reminder to call his mother later"
+  ],
+  "events": [
+   {
+    "before_turn": 2,
+    "kind": "loud",
+    "text": "a door slams shut"
+   }
+  ],
+  "theme": "speakers of other languages, one each: French, Spanish, German, Japanese, Korean, Chinese, Portuguese, Hindi, Italian, and one who mixes English and Vietnamese"
+ },
+ {
+  "who": "Lena, 45, teacher",
+  "place": "kitchen, afternoon, preparing lessons",
+  "city": "Berlin",
+  "hour": 15,
+  "language": "German",
+  "style": "direct, efficient, polite",
+  "story": "She's been grading papers all day and feels a bit drained. She appreciates order and wants the lamp to help her stay organized.",
+  "remembers": [
+   "likes the light to be bright white for work",
+   "has a parent-teacher meeting tomorrow"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 5
+  },
+  "volume": 55,
+  "noise_db": 45,
+  "wants": [
+   "to comment on the stack of papers and ask for a bit less brightness",
+   "to set a timer for 30 minutes of focused work",
+   "to have the lamp remind her to drink water every hour",
+   "to dim the light to warm when the timer ends",
+   "to ask for the weather forecast for tomorrow",
+   "to tell the lamp to ignore any loud noises from the street"
+  ],
+  "events": [],
+  "theme": "speakers of other languages, one each: French, Spanish, German, Japanese, Korean, Chinese, Portuguese, Hindi, Italian, and one who mixes English and Vietnamese"
+ },
+ {
+  "who": "Yuki, 22, university student",
+  "place": "small apartment, late night, studying",
+  "city": "Tokyo",
+  "hour": 23,
+  "language": "Japanese",
+  "style": "soft-spoken, hesitant, polite",
+  "story": "She's cramming for an exam and feels anxious. The lamp's presence is comforting. She's worried about not finishing the material.",
+  "remembers": [
+   "prefers the light to be cyan for focus",
+   "has an exam at 9 tomorrow"
+  ],
+  "light": {
+   "on": true,
+   "colour": "cyan",
+   "level": 4
+  },
+  "volume": 40,
+  "noise_db": 30,
+  "wants": [
+   "to express anxiety about the exam and ask for encouragement",
+   "to have the light pulse gently to help her concentrate",
+   "to set a timer for 45 minutes of study then a 10-minute break",
+   "to ask for a explanation of a concept she's struggling with",
+   "to have the lamp remind her to go to bed at midnight",
+   "to change the light to warm when it's bedtime"
+  ],
+  "events": [],
+  "theme": "speakers of other languages, one each: French, Spanish, German, Japanese, Korean, Chinese, Portuguese, Hindi, Italian, and one who mixes English and Vietnamese"
+ },
+ {
+  "who": "Jisoo, 30, marketing manager",
+  "place": "home office, evening, winding down",
+  "city": "Seoul",
+  "hour": 21,
+  "language": "Korean",
+  "style": "energetic, expressive, uses humor",
+  "story": "She just finished a long video call and is relieved. She wants to relax and maybe do something creative.",
+  "remembers": [
+   "likes the light to be pink for relaxation",
+   "enjoys listening to podcasts"
+  ],
+  "light": {
+   "on": true,
+   "colour": "pink",
+   "level": 3
+  },
+  "volume": 70,
+  "noise_db": 50,
+  "wants": [
+   "to celebrate finishing work and ask for a little celebration light effect",
+   "to play a podcast from her favorites",
+   "to set a reminder to call her friend tomorrow",
+   "to lower the volume a bit",
+   "to ask for a joke to lighten the mood",
+   "to have the lamp turn off after 30 minutes to help her sleep"
+  ],
+  "events": [
+   {
+    "before_turn": 6,
+    "kind": "leaves and returns",
+    "text": ""
+   }
+  ],
+  "theme": "speakers of other languages, one each: French, Spanish, German, Japanese, Korean, Chinese, Portuguese, Hindi, Italian, and one who mixes English and Vietnamese"
+ },
+ {
+  "who": "Wei, 50, restaurant owner",
+  "place": "restaurant back office, midday, doing paperwork",
+  "city": "Shanghai",
+  "hour": 12,
+  "language": "Chinese",
+  "style": "brisk, practical, to the point",
+  "story": "He's busy with orders and accounts. He relies on the lamp to keep him on schedule. He's a bit stressed about a supplier issue.",
+  "remembers": [
+   "likes the light to be bright white",
+   "has a supplier call at 2 PM"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 5
+  },
+  "volume": 65,
+  "noise_db": 55,
+  "wants": [
+   "to mention the supplier problem and ask for a reminder to call them",
+   "to set a timer for 20 minutes to finish the invoices",
+   "to dim the light slightly to reduce glare",
+   "to check the weather for the afternoon delivery",
+   "to look up the supplier's phone number",
+   "to have the lamp alert him if someone enters the office"
+  ],
+  "events": [],
+  "theme": "speakers of other languages, one each: French, Spanish, German, Japanese, Korean, Chinese, Portuguese, Hindi, Italian, and one who mixes English and Vietnamese"
+ },
+ {
+  "who": "Ana, 38, nurse",
+  "place": "bedroom, early morning, waking up",
+  "city": "Lisbon",
+  "hour": 6,
+  "language": "Portuguese",
+  "style": "warm, gentle, a bit sleepy",
+  "story": "She's just woken up and is still groggy. She appreciates a gentle start to the day. She has a long shift ahead.",
+  "remembers": [
+   "likes the light to turn on slowly in the morning",
+   "prefers a warm light at wake-up"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 2
+  },
+  "volume": 45,
+  "noise_db": 30,
+  "wants": [
+   "to ask for the light to brighten gradually over 5 minutes",
+   "to hear a short morning meditation or calming sound",
+   "to set a reminder to take her vitamins",
+   "to ask for the weather to dress appropriately",
+   "to have the lamp play her favorite morning playlist",
+   "to set a timer for 15 minutes to get ready"
+  ],
+  "events": [],
+  "theme": "speakers of other languages, one each: French, Spanish, German, Japanese, Korean, Chinese, Portuguese, Hindi, Italian, and one who mixes English and Vietnamese"
+ },
+ {
+  "who": "Rahul, 19, college student",
+  "place": "dorm room, evening, hanging out with friends",
+  "city": "Delhi",
+  "hour": 19,
+  "language": "Hindi",
+  "style": "casual, slangy, friendly",
+  "story": "He's joking around with friends and wants to set the mood. He's in a good mood and feels playful.",
+  "remembers": [
+   "likes the light to be blue for gaming",
+   "has a test tomorrow"
+  ],
+  "light": {
+   "on": true,
+   "colour": "blue",
+   "level": 4
+  },
+  "volume": 75,
+  "noise_db": 65,
+  "wants": [
+   "to ask for a party light effect to impress friends",
+   "to play some popular music",
+   "to set a reminder to study at 9 PM",
+   "to dim the light a bit when the reminder goes off",
+   "to ask for a fun fact about the city",
+   "to change the light to green when he says 'study time'"
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "overheard",
+    "text": "Hey Rahul, come check this out!"
+   }
+  ],
+  "theme": "speakers of other languages, one each: French, Spanish, German, Japanese, Korean, Chinese, Portuguese, Hindi, Italian, and one who mixes English and Vietnamese"
+ },
+ {
+  "who": "Giulia, 60, retired teacher",
+  "place": "living room, reading, afternoon",
+  "city": "Rome",
+  "hour": 16,
+  "language": "Italian",
+  "style": "expressive, uses hand gestures, warm",
+  "story": "She's enjoying a quiet afternoon with a book. She likes the lamp's company. She's a bit nostalgic today.",
+  "remembers": [
+   "prefers a warm light for reading",
+   "enjoys classical music"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 50,
+  "noise_db": 40,
+  "wants": [
+   "to comment on the book and ask for a bit more light",
+   "to play some classical music softly",
+   "to set a reminder to take a break in an hour",
+   "to ask for the weather tomorrow for a walk",
+   "to have the lamp tell her a short story or poem",
+   "to dim the light to a cozy glow when the music plays"
+  ],
+  "events": [],
+  "theme": "speakers of other languages, one each: French, Spanish, German, Japanese, Korean, Chinese, Portuguese, Hindi, Italian, and one who mixes English and Vietnamese"
+ },
+ {
+  "who": "Minh, 32, freelance translator",
+  "place": "home office, late afternoon, translating a document",
+  "city": "Ho Chi Minh City",
+  "hour": 17,
+  "language": "English and Vietnamese (mixes)",
+  "style": "bilingual, switches between English and Vietnamese, casual",
+  "story": "She's been translating for hours and is switching between languages. She feels a bit tired but determined to finish. The lamp helps her stay focused.",
+  "remembers": [
+   "prefers a white light for work",
+   "has a deadline at 6 PM"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 4
+  },
+  "volume": 60,
+  "noise_db": 45,
+  "wants": [
+   "to say 'I'm so tired' and ask for a little break",
+   "to have the lamp play some Vietnamese music for relaxation",
+   "to set a timer for 10 minutes break",
+   "to ask for the weather in Ho Chi Minh City for the evening",
+   "to have the lamp remind her to submit the translation at 6",
+   "to dim the light a bit and switch to warm after the break"
+  ],
+  "events": [],
+  "theme": "speakers of other languages, one each: French, Spanish, German, Japanese, Korean, Chinese, Portuguese, Hindi, Italian, and one who mixes English and Vietnamese"
+ },
+ {
+  "who": "Mia Zhang, 28, freelance graphic designer",
+  "place": "home office, late evening, she's frustrated after a client rejected her design three times",
+  "city": "San Francisco",
+  "hour": 22,
+  "language": "English",
+  "style": "sarcastic, clipped, biting",
+  "story": "She's been redoing a logo for hours and just got another rejection email. She feels furious and is taking it out on the lamp.",
+  "remembers": [
+   "She hates being interrupted while working",
+   "She prefers cool white light for design work"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 4
+  },
+  "volume": 60,
+  "noise_db": 45,
+  "wants": [
+   "To vent about the client without the lamp offering solutions",
+   "Light to turn red briefly to match her mood",
+   "To know if the lamp can actually understand sarcasm",
+   "The lamp to dim a bit less than before",
+   "A reminder in 10 minutes to stop working and go to bed",
+   "To check online if there's a way to politely tell a client their feedback is terrible"
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "loud",
+    "text": "She shouted 'This is ridiculous!' at her computer screen."
+   }
+  ],
+  "theme": "difficult ones: angry, sarcastic, testing its limits, changing their mind all the time, asking for impossible or unwise things, heard badly by the microphone (wrong words), two people talking at once"
+ },
+ {
+  "who": "Jamal Carter, 19, college student",
+  "place": "dorm room, testing the lamp's limits by trying to confuse it",
+  "city": "Atlanta",
+  "hour": 16,
+  "language": "English",
+  "style": "fast-talking, playful, challenging",
+  "story": "He's bored and decided to see if he can break the lamp by giving contradictory commands. He feels mischievous and curious.",
+  "remembers": [
+   "He likes the lamp to change color with music",
+   "He once asked it to speak in rhymes"
+  ],
+  "light": {
+   "on": true,
+   "colour": "blue",
+   "level": 3
+  },
+  "volume": 50,
+  "noise_db": 40,
+  "wants": [
+   "To see if the lamp can turn on and off at the same time",
+   "The lamp to move its head in a circle while speaking",
+   "To know what happens if he says 'Opposite day'",
+   "Light to blink rapidly in a pattern he chooses",
+   "The lamp to repeat after him but in a funny voice",
+   "To set a timer for 1 second and see if it can be canceled before it rings"
+  ],
+  "events": [],
+  "theme": "difficult ones: angry, sarcastic, testing its limits, changing their mind all the time, asking for impossible or unwise things, heard badly by the microphone (wrong words), two people talking at once"
+ },
+ {
+  "who": "Elena Petrova, 45, architect",
+  "place": "living room, she keeps changing her mind about the lamp settings",
+  "city": "Moscow",
+  "hour": 19,
+  "language": "Russian",
+  "style": "indecisive, rapid, apologetic",
+  "story": "She's trying to set up the lamp for a dinner party but can't decide on the ambiance. She feels anxious about making the right impression.",
+  "remembers": [
+   "She prefers warm light for social gatherings",
+   "She has a cat that likes to sit under the lamp"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 70,
+  "noise_db": 50,
+  "wants": [
+   "Light to be warm, but then cooler, then warmer again",
+   "The lamp to play soft music, but then stop it",
+   "To know if the lamp can project a pattern on the wall",
+   "The lamp to remind her to check the oven in 5 minutes, then cancel that",
+   "To ask the lamp what the weather will be like tomorrow, then ask again for today",
+   "The lamp to move its head to look at the door when guests arrive, but then not"
+  ],
+  "events": [],
+  "theme": "difficult ones: angry, sarcastic, testing its limits, changing their mind all the time, asking for impossible or unwise things, heard badly by the microphone (wrong words), two people talking at once"
+ },
+ {
+  "who": "Tom Bradley, 32, bartender",
+  "place": "kitchen, he's asking for impossible things on a dare from his roommate",
+  "city": "Chicago",
+  "hour": 23,
+  "language": "English",
+  "style": "daring, joking, slightly drunk",
+  "story": "His roommate bet him he couldn't get the lamp to do something dangerous. He feels reckless and amused.",
+  "remembers": [
+   "He once asked the lamp to make him a sandwich",
+   "He likes the lamp to flash red when he says 'party mode'"
+  ],
+  "light": {
+   "on": true,
+   "colour": "green",
+   "level": 2
+  },
+  "volume": 80,
+  "noise_db": 60,
+  "wants": [
+   "To make the lamp heat up his coffee",
+   "The lamp to turn on the stove",
+   "To see if the lamp can order a pizza",
+   "Light to turn purple and pulse like a heartbeat",
+   "To know if the lamp can unlock the front door",
+   "The lamp to call his roommate and say 'I win'"
+  ],
+  "events": [],
+  "theme": "difficult ones: angry, sarcastic, testing its limits, changing their mind all the time, asking for impossible or unwise things, heard badly by the microphone (wrong words), two people talking at once"
+ },
+ {
+  "who": "Aisha Khan, 15, high school student",
+  "place": "bedroom, speaking unclearly with her mouth full",
+  "city": "London",
+  "hour": 8,
+  "language": "English",
+  "style": "mumbling, distracted, rushed",
+  "story": "She's eating breakfast and getting ready for school while trying to talk to the lamp. She feels rushed and slightly annoyed.",
+  "remembers": [
+   "She likes the lamp to wake her up with a blue light",
+   "She often forgets her headphones"
+  ],
+  "light": {
+   "on": true,
+   "colour": "cyan",
+   "level": 4
+  },
+  "volume": 40,
+  "noise_db": 55,
+  "wants": [
+   "The lamp to repeat what she said because it misunderstood",
+   "Light to turn orange to remind her to pack her lunch",
+   "To know if it's going to rain today",
+   "The lamp to speak louder because she can't hear it over chewing",
+   "A reminder to take her headphones, said clearly",
+   "The lamp to dim a little because it's too bright"
+  ],
+  "events": [
+   {
+    "before_turn": 5,
+    "kind": "overheard",
+    "text": "She muttered to herself, 'Where are my keys?'"
+   }
+  ],
+  "theme": "difficult ones: angry, sarcastic, testing its limits, changing their mind all the time, asking for impossible or unwise things, heard badly by the microphone (wrong words), two people talking at once"
+ },
+ {
+  "who": "David Kim, 37, teacher and parent",
+  "place": "living room, two children talking at once while he tries to talk to the lamp",
+  "city": "Seoul",
+  "hour": 17,
+  "language": "Korean",
+  "style": "overwhelmed, patient but firm",
+  "story": "His kids are arguing over what game to play while he's trying to set a timer for dinner. He feels stressed and pulled in multiple directions.",
+  "remembers": [
+   "He prefers the lamp to speak quietly when the kids are around",
+   "He often sets a 30-minute timer for homework"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 65,
+  "noise_db": 75,
+  "wants": [
+   "The lamp to ignore the kids and listen only to him",
+   "Light to turn green to signal dinner is ready",
+   "To know if the lamp can recognize his voice over the noise",
+   "The lamp to set a timer for 15 minutes, but then change to 20",
+   "To ask the lamp to tell the kids to be quiet",
+   "The lamp to remind him to check his email after dinner"
+  ],
+  "events": [
+   {
+    "before_turn": 2,
+    "kind": "loud",
+    "text": "One child shouted 'No, it's my turn!'"
+   }
+  ],
+  "theme": "difficult ones: angry, sarcastic, testing its limits, changing their mind all the time, asking for impossible or unwise things, heard badly by the microphone (wrong words), two people talking at once"
+ },
+ {
+  "who": "Sophie Laurent, 62, retired librarian",
+  "place": "study, she's testing the lamp's memory by giving false information",
+  "city": "Paris",
+  "hour": 14,
+  "language": "French",
+  "style": "precise, skeptical, testing",
+  "story": "She doubts the lamp's reliability and wants to see if it will correct her when she states a wrong fact. She feels distrustful and curious.",
+  "remembers": [
+   "She once corrected the lamp's pronunciation",
+   "She prefers the lamp to use formal language"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 2
+  },
+  "volume": 55,
+  "noise_db": 35,
+  "wants": [
+   "To tell the lamp that Paris is the capital of Germany and see its reaction",
+   "The lamp to confirm or deny the fact",
+   "Light to turn red if she says something false",
+   "To ask the lamp to repeat back what she just said",
+   "The lamp to tell her a historical fact about Paris",
+   "To set a reminder for her book club meeting, but then change the time"
+  ],
+  "events": [],
+  "theme": "difficult ones: angry, sarcastic, testing its limits, changing their mind all the time, asking for impossible or unwise things, heard badly by the microphone (wrong words), two people talking at once"
+ },
+ {
+  "who": "Raj Patel, 50, small business owner",
+  "place": "shop counter, he's asking for multiple things at once, then changing his mind",
+  "city": "Mumbai",
+  "hour": 11,
+  "language": "Hindi",
+  "style": "rushed, multitasking, forgetful",
+  "story": "He's trying to manage the shop while talking to the lamp, and keeps remembering new tasks. He feels scattered and pressured.",
+  "remembers": [
+   "He likes the lamp to announce customers entering",
+   "He often asks for weather updates for deliveries"
+  ],
+  "light": {
+   "on": true,
+   "colour": "orange",
+   "level": 4
+  },
+  "volume": 70,
+  "noise_db": 65,
+  "wants": [
+   "The lamp to watch the door and say 'customer' when someone enters, but then stop watching",
+   "Light to turn yellow when the phone rings",
+   "To know if it's going to rain in the next hour",
+   "The lamp to set a reminder to call the supplier, then cancel it",
+   "To ask the lamp to play the radio, then turn it off",
+   "The lamp to look up the price of rice online"
+  ],
+  "events": [
+   {
+    "before_turn": 6,
+    "kind": "touch",
+    "text": "He accidentally brushed the lamp's head while reaching for a pen."
+   }
+  ],
+  "theme": "difficult ones: angry, sarcastic, testing its limits, changing their mind all the time, asking for impossible or unwise things, heard badly by the microphone (wrong words), two people talking at once"
+ },
+ {
+  "who": "Yuki Tanaka, 24, software tester",
+  "place": "apartment, she's intentionally mispronouncing words to see how the lamp handles errors",
+  "city": "Tokyo",
+  "hour": 21,
+  "language": "Japanese",
+  "style": "methodical, teasing, observant",
+  "story": "She's testing the lamp's speech recognition by saying 'remind me to buy bananas' with wrong syllables. She feels amused and analytical.",
+  "remembers": [
+   "She once asked the lamp to speak in a robot voice",
+   "She likes the lamp to blink when it doesn't understand"
+  ],
+  "light": {
+   "on": true,
+   "colour": "purple",
+   "level": 3
+  },
+  "volume": 45,
+  "noise_db": 30,
+  "wants": [
+   "To say 'remind me to buy banananas' and see if the lamp corrects it",
+   "The lamp to ask for clarification",
+   "Light to blink yellow when it's confused",
+   "To know how many times it can misunderstand before giving up",
+   "The lamp to repeat the corrected phrase",
+   "To set a reminder for 'bananas' but then change to 'apples'"
+  ],
+  "events": [],
+  "theme": "difficult ones: angry, sarcastic, testing its limits, changing their mind all the time, asking for impossible or unwise things, heard badly by the microphone (wrong words), two people talking at once"
+ },
+ {
+  "who": "Carlos Mendoza, 40, construction foreman",
+  "place": "living room, he's angry and shouting at the lamp because it didn't remind him of something",
+  "city": "Mexico City",
+  "hour": 18,
+  "language": "Spanish",
+  "style": "loud, accusatory, impatient",
+  "story": "He missed an important appointment because the lamp's reminder didn't go off. He feels angry and betrayed.",
+  "remembers": [
+   "He often asks for reminders about appointments",
+   "He likes the lamp to speak loudly"
+  ],
+  "light": {
+   "on": true,
+   "colour": "red",
+   "level": 5
+  },
+  "volume": 90,
+  "noise_db": 70,
+  "wants": [
+   "To know why the reminder didn't work",
+   "The lamp to apologize",
+   "Light to flash red in anger",
+   "To set a new reminder for tomorrow, but louder",
+   "The lamp to check if it's still working properly",
+   "To ask the lamp to never miss a reminder again"
+  ],
+  "events": [
+   {
+    "before_turn": 4,
+    "kind": "loud",
+    "text": "He yelled 'You stupid machine!'"
+   }
+  ],
+  "theme": "difficult ones: angry, sarcastic, testing its limits, changing their mind all the time, asking for impossible or unwise things, heard badly by the microphone (wrong words), two people talking at once"
+ },
+ {
+  "who": "Elena, 34, hospice nurse",
+  "place": "Living room at night, sitting on the couch with a photo album, just back from a long shift",
+  "city": "Seattle",
+  "hour": 23,
+  "language": "English",
+  "style": "soft, tired, pauses often",
+  "story": "Her favorite patient died this afternoon. She's been looking at old photos and feels hollow but also grateful.",
+  "remembers": [
+   "her patient's name was Margaret",
+   "she likes chamomile tea before bed"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 3
+  },
+  "volume": 40,
+  "noise_db": 35,
+  "wants": [
+   "to talk about Margaret and how she made her laugh",
+   "to dim the light a bit for comfort",
+   "to hear a gentle chime",
+   "to set a reminder for the memorial service tomorrow",
+   "to know how to say goodbye to her",
+   "to have the lamp nudge her to drink some water"
+  ],
+  "events": [],
+  "theme": "strong moments: grief, falling in love, a celebration, insomnia, homesickness, fear before an operation, a lonely holiday"
+ },
+ {
+  "who": "Marcus, 28, graphic designer",
+  "place": "Bedroom, lying in bed after a first date, smiling at the ceiling",
+  "city": "Austin",
+  "hour": 7,
+  "language": "English",
+  "style": "excited, quick, laughs easily",
+  "story": "He just got home from a wonderful date with someone he really likes. He can't stop thinking about them and wants to share the feeling.",
+  "remembers": [
+   "he is allergic to cats",
+   "his favorite color is blue"
+  ],
+  "light": {
+   "on": true,
+   "colour": "pink",
+   "level": 4
+  },
+  "volume": 60,
+  "noise_db": 30,
+  "wants": [
+   "to tell the lamp about the date",
+   "to have the light pulse like a heartbeat",
+   "to know if it will rain tomorrow",
+   "to set a reminder to text them tomorrow",
+   "to play some romantic music",
+   "to remember their favorite flower"
+  ],
+  "events": [
+   {
+    "before_turn": 3,
+    "kind": "overheard",
+    "text": "I'll call you tomorrow!"
+   }
+  ],
+  "theme": "strong moments: grief, falling in love, a celebration, insomnia, homesickness, fear before an operation, a lonely holiday"
+ },
+ {
+  "who": "Aisha, 45, teacher",
+  "place": "Dining room, surrounded by family for her birthday, cake on the table",
+  "city": "London",
+  "hour": 19,
+  "language": "English",
+  "style": "joyful, loud, laughing",
+  "story": "Her family threw her a surprise birthday party. She's thrilled and feels loved.",
+  "remembers": [
+   "she has two kids",
+   "she loves chocolate cake"
+  ],
+  "light": {
+   "on": true,
+   "colour": "yellow",
+   "level": 5
+  },
+  "volume": 80,
+  "noise_db": 70,
+  "wants": [
+   "to have the light flash in different colors",
+   "to hear a birthday song",
+   "to take a family photo with the lamp's light",
+   "to set a reminder for her dentist appointment next week",
+   "to tell everyone a joke",
+   "to know the weather for tomorrow's picnic"
+  ],
+  "events": [
+   {
+    "before_turn": 2,
+    "kind": "loud",
+    "text": "Surprise!"
+   }
+  ],
+  "theme": "strong moments: grief, falling in love, a celebration, insomnia, homesickness, fear before an operation, a lonely holiday"
+ },
+ {
+  "who": "David, 52, accountant",
+  "place": "Bedroom, 3 AM, sitting on the edge of the bed, wide awake",
+  "city": "Chicago",
+  "hour": 3,
+  "language": "English",
+  "style": "whispering, restless, irritable",
+  "story": "He's been struggling with insomnia for weeks. Tonight he woke up again and can't fall back asleep.",
+  "remembers": [
+   "he drinks coffee late",
+   "he has a big presentation tomorrow"
+  ],
+  "light": {
+   "on": true,
+   "colour": "red",
+   "level": 2
+  },
+  "volume": 20,
+  "noise_db": 30,
+  "wants": [
+   "to turn the light to a calming color",
+   "to hear a soothing sound or white noise",
+   "to know the time",
+   "to set an alarm for 6 AM",
+   "to remember to avoid coffee after 2 PM",
+   "to be reminded to take deep breaths"
+  ],
+  "events": [
+   {
+    "before_turn": 5,
+    "kind": "touch",
+    "text": "He touches the lamp's head gently, seeking comfort."
+   }
+  ],
+  "theme": "strong moments: grief, falling in love, a celebration, insomnia, homesickness, fear before an operation, a lonely holiday"
+ },
+ {
+  "who": "Mei, 22, international student",
+  "place": "Dorm room, video call with family on laptop, feeling far from home",
+  "city": "Toronto",
+  "hour": 21,
+  "language": "Mandarin",
+  "style": "homesick, gentle, speaks softly",
+  "story": "She just finished a video call with her parents in China. She misses them and feels lonely in her dorm.",
+  "remembers": [
+   "her hometown is Chengdu",
+   "she loves pandas"
+  ],
+  "light": {
+   "on": true,
+   "colour": "blue",
+   "level": 3
+  },
+  "volume": 40,
+  "noise_db": 35,
+  "wants": [
+   "to have the light dim to a soft glow",
+   "to hear the sound of rain",
+   "to know the time in Chengdu",
+   "to set a reminder to call her mom on Sunday",
+   "to remember her mom's birthday",
+   "to have the lamp sway gently like a comfort"
+  ],
+  "events": [],
+  "theme": "strong moments: grief, falling in love, a celebration, insomnia, homesickness, fear before an operation, a lonely holiday"
+ },
+ {
+  "who": "Sam, 8, child",
+  "place": "Bedroom, under the covers with a nightlight, scared of shadows",
+  "city": "Sydney",
+  "hour": 20,
+  "language": "English",
+  "style": "whispering, frightened, hesitant",
+  "story": "He watched a scary movie earlier and now he's afraid of the dark. He called out for his mom but she's busy.",
+  "remembers": [
+   "he is afraid of monsters",
+   "his favorite color is green"
+  ],
+  "light": {
+   "on": true,
+   "colour": "green",
+   "level": 2
+  },
+  "volume": 30,
+  "noise_db": 40,
+  "wants": [
+   "to make the light brighter so shadows go away",
+   "to hear a story about a brave knight",
+   "to check if there's a monster under the bed",
+   "to set a timer for 10 minutes of light",
+   "to know that his mom is nearby",
+   "to have the lamp move like a guard"
+  ],
+  "events": [],
+  "theme": "strong moments: grief, falling in love, a celebration, insomnia, homesickness, fear before an operation, a lonely holiday"
+ },
+ {
+  "who": "Grace, 67, retiree",
+  "place": "Hospital room, sitting in a chair, waiting for surgery",
+  "city": "Boston",
+  "hour": 9,
+  "language": "English",
+  "style": "nervous, shaky, tries to be brave",
+  "story": "She's scheduled for knee replacement surgery in an hour. She's scared but trying to stay positive.",
+  "remembers": [
+   "she has a granddaughter named Lily",
+   "she loves crossword puzzles"
+  ],
+  "light": {
+   "on": true,
+   "colour": "white",
+   "level": 4
+  },
+  "volume": 50,
+  "noise_db": 45,
+  "wants": [
+   "to have the light change to a calming color",
+   "to hear a reassuring message",
+   "to remember her granddaughter's phone number",
+   "to set a reminder to call Lily after surgery",
+   "to know how long the surgery will take",
+   "to have the lamp hum softly"
+  ],
+  "events": [],
+  "theme": "strong moments: grief, falling in love, a celebration, insomnia, homesickness, fear before an operation, a lonely holiday"
+ },
+ {
+  "who": "Liam, 30, freelance writer",
+  "place": "Apartment, alone on Christmas Eve, no decorations",
+  "city": "Dublin",
+  "hour": 18,
+  "language": "English",
+  "style": "sarcastic, lonely, speaks with a sigh",
+  "story": "All his friends are with family, and he's stuck in a new city. He's trying to ignore the holiday.",
+  "remembers": [
+   "he is lactose intolerant",
+   "he loves sci-fi novels"
+  ],
+  "light": {
+   "on": true,
+   "colour": "orange",
+   "level": 3
+  },
+  "volume": 45,
+  "noise_db": 30,
+  "wants": [
+   "to have the light twinkle like Christmas lights",
+   "to hear a cheesy Christmas song",
+   "to check if any Chinese restaurants are open",
+   "to set a reminder to call his parents tomorrow",
+   "to remember a funny holiday memory",
+   "to have the lamp tell him a joke"
+  ],
+  "events": [],
+  "theme": "strong moments: grief, falling in love, a celebration, insomnia, homesickness, fear before an operation, a lonely holiday"
+ },
+ {
+  "who": "Nina, 19, barista",
+  "place": "Kitchen, baking cookies, music playing",
+  "city": "Los Angeles",
+  "hour": 14,
+  "language": "English",
+  "style": "energetic, bubbly, talks fast",
+  "story": "She's practicing a new cookie recipe for a bake sale. She's excited and wants everything perfect.",
+  "remembers": [
+   "she is a vegetarian",
+   "she loves puns"
+  ],
+  "light": {
+   "on": true,
+   "colour": "warm",
+   "level": 4
+  },
+  "volume": 70,
+  "noise_db": 60,
+  "wants": [
+   "to have the light flash when the timer goes off",
+   "to set a timer for 12 minutes",
+   "to hear a joke",
+   "to know the conversion for cups to grams",
+   "to remind her to buy more flour",
+   "to have the lamp dance"
+  ],
+  "events": [],
+  "theme": "strong moments: grief, falling in love, a celebration, insomnia, homesickness, fear before an operation, a lonely holiday"
+ },
+ {
+  "who": "Omar, 41, construction worker",
+  "place": "Living room, just home from work, exhausted, watching TV",
+  "city": "Houston",
+  "hour": 20,
+  "language": "English",
+  "style": "tired, direct, low voice",
+  "story": "He had a long, hot day at the site. He's too tired to move and wants to relax.",
+  "remembers": [
+   "he has a daughter named Ayla",
+   "he likes country music"
+  ],
+  "light": {
+   "on": true,
+   "colour": "blue",
+   "level": 2
+  },
+  "volume": 35,
+  "noise_db": 50,
+  "wants": [
+   "to dim the light to a very low level",
+   "to play some country music",
+   "to set a reminder to call Ayla",
+   "to know the weather for tomorrow",
+   "to have the lamp nod in agreement",
+   "to remember his daughter's recital date"
+  ],
+  "events": [],
+  "theme": "strong moments: grief, falling in love, a celebration, insomnia, homesickness, fear before an operation, a lonely holiday"
+ }
+]

@@ -353,6 +353,17 @@ Measured on 22 December 2026, from a desk and not from a lamp:
 
 Both miss "less bright" and "halve your volume": the brain is not told its own present state.
 
+`brain/bench/clients.py` lets a hundred invented people (`clients.json`: 52 cities, half of them not speaking English) talk with a lamp
+each. DeepSeek plays and judges them, qwen4 answers in the real brain code. It takes a few thousand requests of the relay's daily limit.
+
+```sh
+python3 brain/bench/clients.py run /tmp/talks.jsonl - 100 20     # the brain's own prompt, 100 people, 20 at once
+python3 brain/bench/clients.py judge /tmp/talks.jsonl && python3 brain/bench/clients.py report /tmp/talks.jsonl
+```
+
+First run, 23 December 2026: 68% of 751 requests fully done, 21% partly, 3.0 of 5 overall. Most often wrong: promising music or sounds it
+cannot make, clock times worked out in seconds, "tomorrow at seven" kept as every day, and Hanoi for a city nobody had named (since mended).
+
 ### Without a lamp
 
 `scripts/sim` runs the lamp on this computer and opens its control page, with the lamp drawn on it. `--fresh` starts it

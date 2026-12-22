@@ -105,6 +105,14 @@ class WebTests(unittest.TestCase):
         self.assertIn("clear", w(FORECAST, "Hanoi", "Friday"))
         self.assertIn("no someday", w(FORECAST, "Hanoi", "someday"))
 
+    def test_weather_without_a_city_says_to_ask(self):
+        async def go():
+            w = web.Web()
+            w.https.ask = lambda *a: self.fail("nothing may be looked up")
+            return [await w.weather(*a) for a in ((), ("here",), ("Tomorrow",), ("<their city>", "tomorrow"))]
+        for out in asyncio.run(go()):
+            self.assertIn("ask them which city", out)
+
 
 if __name__ == "__main__":
     unittest.main()
