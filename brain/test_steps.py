@@ -110,5 +110,102 @@ class StepTests(unittest.TestCase):
         self.assertIn("def double", seen["double"])
 
 
+
+class RepeatTests(unittest.TestCase):
+    """22 December: "any schedule today?" was answered six times over, each printout waking the next copy."""
+
+    REPLY = ('robot.gesture("confused")\nawait robot.say("Let me check...")\nprint("two")\n'
+             'await robot.say(f"Only {1 + 1} things.")\n')
+
+    def run_twice(self, second):
+        async def go():
+            said, moved = [], []
+
+            class Bot:
+                def say(self, text):
+                    async def speak():
+                        said.append(await (text if isinstance(text, Speech) else Speech([text])).text())
+                    return asyncio.ensure_future(speak())
+
+                def gesture(self, name):
+                    moved.append(name)
+            bot, before, runners = Bot(), [], []
+            for reply in (self.REPLY, second):
+                r = StepRunner({"robot": bot}, bot, before=before)
+                for i in range(0, len(reply), 3):  # as it streams
+                    r.feed(reply[i:i + 3])
+                    await asyncio.sleep(0)
+                r.finish()
+                await r.wait()
+                self.assertEqual(r.errors, [])
+                before = before + r.did
+                runners.append(r)
+            return said, moved, runners[1]
+        return asyncio.run(go())
+
+    def test_the_same_reply_again_does_nothing(self):
+        said, moved, r = self.run_twice(self.REPLY)
+        self.assertEqual((said, moved, r.printed), (["Let me check...", "Only 2 things."], ["confused"], []))
+        self.assertEqual(len(r.repeated), 4)
+
+    def test_what_is_new_is_said(self):
+        said, _, r = self.run_twice('await robot.say("Let me see: it is two.")\nrobot.gesture("nod")\n')
+        self.assertEqual(said[2:], ["Let me see: it is two."])
+        self.assertEqual(r.repeated, [])
+
+
+
+class LastSentenceTests(unittest.TestCase):
+    def play(self, reply, step=5):
+        async def go():
+            log, t0 = [], time.monotonic()
+
+            class Bot:
+                def say(self, text):
+                    async def speak():
+                        words = await (text if isinstance(text, Speech) else Speech([text])).text()
+                        log.append(("say", words))
+                        await asyncio.sleep(0.2)
+                        log.append(("said", words))
+                    return asyncio.ensure_future(speak())
+
+                def move(self, what):
+                    log.append(("move", what))
+
+                def sleep(self, s):
+                    return asyncio.sleep(s)
+            bot = Bot()
+            r = StepRunner({"robot": bot}, bot)
+            for i in range(0, len(reply), step):
+                r.feed(reply[i:i + step])
+                await asyncio.sleep(0)
+            r.finish()
+            await r.wait()
+            return log, r.errors, time.monotonic() - t0
+        return asyncio.run(go())
+
+    def test_what_follows_the_last_sentence_starts_with_it(self):
+        for lead in ("", "robot.move(0)\n"):  # spoken while typed, and not
+            log, errors, took = self.play(lead + 'await robot.say("Turning.")\nrobot.move(1)\n')
+            log = [x for x in log if x != ("move", 0)]
+            self.assertLess(log.index(("move", 1)), log.index(("said", "Turning.")))
+            self.assertEqual(errors, [])
+            self.assertGreater(took, 0.19)  # the reply is over when the words are
+
+    def test_the_parts_of_a_story_keep_their_movements(self):
+        log, _, _ = self.play('await robot.say("One.")\nrobot.move(1)\nawait robot.say("Two.")\nrobot.move(2)\n')
+        self.assertLess(log.index(("said", "One.")), log.index(("move", 1)))
+        self.assertLess(log.index(("move", 2)), log.index(("said", "Two.")))
+
+    def test_a_sleep_still_waits(self):
+        log, _, _ = self.play('await robot.say("Three, two, one.")\nawait robot.sleep(0)\nrobot.move(1)\n')
+        self.assertLess(log.index(("said", "Three, two, one.")), log.index(("move", 1)))
+
+    def test_a_value_that_fails_is_still_told(self):
+        log, errors, _ = self.play('x = 1\nawait robot.say(f"It is {await robot.nothing()}")\nrobot.move(1)\n')
+        self.assertIn("nothing", errors[0])
+        self.assertEqual(len(errors), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

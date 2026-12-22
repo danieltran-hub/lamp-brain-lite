@@ -14,6 +14,7 @@ os.environ["PAI_BUS_ROOT"] = tempfile.mkdtemp(prefix="lbt", dir="/tmp")
 
 from bus import Bus  # noqa: E402
 from context import Context, Memory  # noqa: E402
+from defaults import DEFAULT_MONITORS  # noqa: E402
 from monitors import Cron, Monitors  # noqa: E402
 from steps import StepRunner  # noqa: E402
 
@@ -66,6 +67,38 @@ class MonitorTests(unittest.TestCase):
             self.assertIn('@on("controls/touch")', json.load(open(self.store))["count"])
         events = self.run_with(code, then)
         self.assertEqual(events, [("low", "count", "one"), ("high", "count", "two touches")])
+
+    def test_what_the_control_page_is_shown(self):
+        async def then(bus, mons, events):
+            mons.builtin = {"base"}
+            for i in range(3):
+                bus.publish("t/x", {"i": i}, kind="event")
+                await asyncio.sleep(0.02)
+            await asyncio.sleep(0.2)
+            base, mine = mons.shown({"mine": "tell me about x"})
+            self.assertEqual((base["builtin"], base["code"], base["wish"]), (True, "", ""))
+            self.assertEqual((mine["builtin"], mine["wish"], mine["kind"], mine["errors"]), (False, "tell me about x", "on", 0))
+            self.assertIn("async def mine", mine["code"])
+            self.assertEqual(mine["acted"], 1)  # it ran three times and spoke up once
+            self.assertEqual([m["name"] for m in mons.listing()], ["mine"])
+        self.run_with('@on("t/x")\nasync def base(m): pass\n@on("t/x")\nasync def mine(m):\n    if m.data["i"] == 1: wake("one")\n', then)
+
+    def test_what_is_called_or_typed_is_marked_as_meant_for_the_lamp(self):
+        async def then(bus, mons, events):
+            mons.builtin = set()
+            for d in ({"text": "hello", "finished": True}, {"text": "hello", "finished": True, "called": True}):
+                bus.publish("voice/heard", d, kind="event")
+                await asyncio.sleep(0.05)
+            texts = [t for p, s, t in events]
+            self.assertEqual(texts[0], '"hello"')
+            self.assertEqual(texts[1], '"hello" (to you)')
+        self.run_with(DEFAULT_MONITORS["heard"], then)
+
+    def test_the_brain_reads_what_it_stopped(self):
+        async def then(bus, mons, events):
+            mons.api()["stop"]("one")
+            self.assertEqual(events[-1], ("low", "stopped", "one (still running for people: two)"))
+        self.run_with('@on("t/x")\nasync def one(m): pass\n@on("t/x")\nasync def two(m): pass\n', then)
 
     def test_after_fires_once_and_is_saved_as_a_time(self):
         code = '@after(0.2)\nasync def tea():\n    wake("tea is ready")\n'

@@ -39,7 +39,8 @@ from typing import Any, Callable
 CURRENT = contextvars.ContextVar("monitor", default="brain")
 MAY_WATCH = contextvars.ContextVar("may_watch", default=True)  # False in the fast brain's own turns
 ACTED: set[str] = set()  # monitors that woke the brain, spoke or moved during their present run
-MOST_A_MINUTE = 6
+MOST_A_MINUTE = 6  # on the same news over and over: it runs away
+MOST_NEWS_A_MINUTE = 20  # each time on something new: people do play with the light
 
 
 def acted() -> None:
@@ -56,13 +57,15 @@ class Monitor:
     task: asyncio.Task | None = None
     fired: int = 0
     errors: int = 0
+    acted: int = 0  # woke the brain, spoke or moved
+    last_acted: float = 0.0
     last_error: str = ""
     started: float = field(default_factory=time.time)
-    acts: list[float] = field(default_factory=list)
+    acts: list[tuple[float, str]] = field(default_factory=list)  # when, and on what news
 
     def describe(self) -> str:
         spec = (", ".join(self.spec) if self.kind == "on" else
-                time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(self.spec)) if self.kind == "at"
+                time.strftime("%a %d %b %Y %H:%M:%S", time.localtime(self.spec)) if self.kind == "at"
                 else self.spec)
         err = f", {self.errors} errors (last: {self.last_error})" if self.errors else ""
         return f"{self.name}: @{self.kind}({spec}) fired {self.fired}x{err}"
@@ -109,6 +112,7 @@ class Cron:
 class Monitors:
     def __init__(self, bus, emit: Callable[[str, str, str], None], store: str, builtin=()):
         self.builtin = set(builtin)
+        self.on_runaway: Callable[[str, str], bool] = lambda name, what: False  # True: it is being made again
         self.bus = bus
         self.emit = emit  # emit(priority, source, text)
         self.store = store
@@ -118,7 +122,7 @@ class Monitors:
     # ---- the API the brain's code sees ------------------------------------
     def api(self) -> dict:
         return {"on": self.on, "every": self.every, "cron": self.cron, "after": self.after,
-                "at": self.at, "stop": self.stop,
+                "at": self.at, "stop": self.stop_told,
                 "wake": self.wake,
                 "note": lambda text: self.emit("low", CURRENT.get(), str(text)),
                 "latest": self.latest, "monitors": self.listing}
@@ -177,9 +181,24 @@ class Monitors:
         self._save()
         return True
 
+    def stop_told(self, name: str) -> bool:
+        """What the brain calls: it reads afterwards what it stopped, so a wrong one is noticed."""
+        done = self.stop(name)
+        left = ", ".join(n for n in self.all if n not in self.builtin) or "nothing"
+        self.emit("low", "stopped", f"{getattr(name, '__name__', name)} (still running for people: {left})")
+        return done
+
     def listing(self) -> list[dict]:
-        return [{"name": m.name, "kind": m.kind, "spec": m.spec, "fired": m.fired, "errors": m.errors,
-                 "last_error": m.last_error} for m in self.all.values()]
+        """What was set for people; the built-in ones say nothing to them."""
+        when = lambda m: time.strftime("%a %d %b %Y %H:%M:%S", time.localtime(m.spec)) if m.kind == "at" else m.spec  # noqa: E731
+        return [{"name": m.name, "kind": m.kind, "spec": when(m), "fired": m.fired, "errors": m.errors,
+                 "last_error": m.last_error} for m in self.all.values() if m.name not in self.builtin]
+
+    def shown(self, wishes: dict[str, str]) -> list[dict]:
+        """For the control page."""
+        return [{"name": m.name, "kind": m.kind, "spec": m.spec, "builtin": m.name in self.builtin, "wish": wishes.get(m.name, "")[:300],
+                 "code": "" if m.name in self.builtin else m.source[:2000], "acted": m.acted, "last_acted": round(m.last_acted),
+                 "since": round(m.started), "errors": m.errors, "last_error": m.last_error} for m in self.all.values()]
 
     # ---- running -----------------------------------------------------------
     def set_source(self, name: str, source: str) -> None:
@@ -210,12 +229,18 @@ class Monitors:
             if m.errors in (1, 10, 100):  # tell the brain, without flooding it
                 tb = traceback.format_exc(limit=1).strip().splitlines()[-1]
                 self.emit("low", "error", f"monitor {m.name} failed ({m.errors}x): {tb}")
+        if m.name in ACTED:
+            m.acted, m.last_acted = m.acted + 1, time.time()
         if m.name in ACTED and m.name not in self.builtin:
             now = time.monotonic()
-            m.acts = [t for t in m.acts if now - t < 60] + [now]
-            if len(m.acts) > MOST_A_MINUTE and self.all.get(m.name) is m:
-                self.emit("high", "error", f"monitor {m.name} went off {len(m.acts)} times within a minute and was stopped. Say sorry in one "
-                                           f"sentence, and have it made again: watch(\"what was wanted, and that {m.name} went off too often\")")
+            news = json.dumps(args[0].data, default=str)[:200] if args else ""
+            m.acts = [a for a in m.acts if now - a[0] < 60] + [(now, news)]
+            same = sum(a[1] == news for a in m.acts)
+            if (same > MOST_A_MINUTE or len(m.acts) > MOST_NEWS_A_MINUTE) and self.all.get(m.name) is m:
+                seen = "; ".join(f"{t - now:.0f} s: {n}" for t, n in m.acts[-6:])
+                if not self.on_runaway(m.name, f"it acted {len(m.acts)} times within a minute, on: {seen}"):
+                    self.emit("high", "error", f"monitor {m.name} went off {len(m.acts)} times within a minute and was stopped: "
+                                               "tell them in one sentence, and ask whether they still want it")
                 self.stop(m.name)
 
     async def _run(self, m: Monitor) -> None:

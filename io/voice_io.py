@@ -100,6 +100,7 @@ class VoiceIO:
         self.sent = ""  # already passed on, and still listening in case there is more
         self.more = False  # there was more: what the lamp was about to say is out of date
         self.window = Window(0, 0, 0)
+        self.called = False  # by name, for what is being heard now
         self.listen_task: asyncio.Task | None = None
         self.stt_queue: asyncio.Queue[bytes | None] | None = None
         self.say_task: asyncio.Task | None = None
@@ -216,11 +217,13 @@ class VoiceIO:
         if self.listen_task and not self.listen_task.done():
             if not self.sent:
                 if why == "wake":  # called again: a fresh window
+                    self.called = True
                     self.window = Window(now, WAKE_S, LISTEN_MAX_S)
                 return
             self.listen_task.cancel()
         if why != "wake" and self.conf["follow_s"] <= 0:
             return
+        self.called = why == "wake"
         self.window = Window(now, WAKE_S if why == "wake" else self.conf["follow_s"], LISTEN_MAX_S)
         self.listen_task = asyncio.ensure_future(self.listen(why))
 
@@ -301,7 +304,7 @@ class VoiceIO:
         log("heard:", text)
         self.sent, self.more = text, False
         self.set_state("thinking")
-        self.bus.publish("voice/heard", {"text": text, "finished": True}, kind="event")
+        self.bus.publish("voice/heard", {"text": text, "finished": True, "called": self.called}, kind="event")
         self.prepare_tts()
 
     async def pass_loop(self):

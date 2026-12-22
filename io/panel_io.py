@@ -151,14 +151,15 @@ class Panel:
         return {"settings": self.conf, "voice": read("voice/state"), "life": read("life/state"),
                 "light": read("light/state"), "camera": read("camera/state"),
                 "slide": bool((read("controls/state").get("privacy") or {}).get("muted")),
-                "jobs": read("slow/state").get("jobs", []), "parts": dict(zip(PARTS, states))}
+                "jobs": read("slow/state").get("jobs", []), "doing": read("brain/monitors", 15000),
+                "parts": dict(zip(PARTS, states))}
 
     def do(self, d: dict) -> None:
         what, text = d.get("what"), str(d.get("text") or "").strip()[:600]
         if what == "say" and text:
             self.on_loop(self._say, text)
         elif what == "ask" and text:
-            self.on_loop(self._event, "voice/heard", {"text": text, "finished": True})
+            self.on_loop(self._event, "voice/heard", {"text": text, "finished": True, "called": True})
         elif what == "hush":
             self.on_loop(self._event, "voice/hush", {})
         elif what == "light":

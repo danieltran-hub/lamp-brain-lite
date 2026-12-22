@@ -15,7 +15,7 @@ LONGEST_S = 10.0  # the body's limit for one move
 PICTURE = (66.8, 48.8)  # degrees from the middle of the camera picture to its right and bottom edge
 JOINTS = {  # name: (place in a frame, sign, lowest and highest degrees, fastest degrees a second)
     "nod": (0, -1, -110, 28, 60),  # + up, - down
-    "tilt": (1, 1, -110, 98, 85),
+    "tilt": (1, 1, -110, 98, 50),  # at 85 the head fell behind past 60 degrees and the body dropped the move
     "turn": (2, 1, -105, 105, 70),  # + to the right of its picture
     "shoulder": (3, 1, -30, 24, 45),  # + up
     "elbow": (4, 1, -45, 70, 45),

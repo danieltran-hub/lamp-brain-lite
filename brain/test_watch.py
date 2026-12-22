@@ -112,6 +112,20 @@ class WatcherTests(unittest.TestCase):
             self.assertIn("no smell", events[0][2])
         self.go([{"cannot": "The lamp has no smell."}], t)
 
+    def test_one_that_ran_away_is_made_again_from_the_first_words(self):
+        async def t(w, mons, events, asked):
+            await self.ask(w, "say hello when someone arrives")
+            self.assertTrue(w.runaway("greet_arrival", "it acted 21 times"))
+            mons.stop("greet_arrival")
+            await asyncio.gather(*w.tasks)
+            self.assertIn("say hello when someone arrives", asked[1])
+            self.assertIn("it acted 21 times", asked[1])
+            self.assertIn("greet_arrival", mons.all)
+            self.assertFalse(w.runaway("greet_arrival", "again"))  # once an hour, then the person is asked
+            self.assertEqual({e[0] for e in events}, {"low"})
+        good = {"code": GOOD, "stories": [AWAY, QUIET], "summary": "greets"}
+        self.go([good, good], t)
+
     def test_the_fast_model_stands_in(self):
         class Spare:
             async def complete(self, system, messages, max_tokens=0):
@@ -180,6 +194,7 @@ class GuardTests(unittest.TestCase):
     def test_one_that_goes_off_all_the_time_is_stopped(self):
         async def t(mons, events):
             async def noisy(): mons.wake("again")
+            async def playing(m): mons.wake(m.data["colour"])
             async def calm(): mons.emit("low", "calm", "x")
             mons.every(0.05)(noisy)
             mons.every(0.05)(calm)
@@ -187,6 +202,17 @@ class GuardTests(unittest.TestCase):
             self.assertEqual(sum(s == "noisy" for _, s, _ in events), 7)
             self.assertIn("was stopped", [e for e in events if e[1] == "error"][0][2])
             self.assertEqual(list(mons.all), ["calm"])
+            mons.on("light/state")(playing)  # a person tries ten colours: each is news
+            await asyncio.sleep(0.1)
+            for i in range(10):
+                mons.bus.publish("light/state", {"colour": f"c{i}"}, kind="latest")
+                await asyncio.sleep(0.03)
+            self.assertEqual(sum(s == "playing" for _, s, _ in events), 10)
+            self.assertIn("playing", mons.all)
+            for i in range(10):  # the same news again and again is not
+                mons.bus.publish("light/state", {"colour": "c1"}, kind="latest")
+                await asyncio.sleep(0.03)
+            self.assertNotIn("playing", mons.all)
         self.go(t)
 
 

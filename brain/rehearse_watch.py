@@ -1,6 +1,6 @@
 """Real wishes to the real slow model; what it writes is judged by stories it never saw. Nothing goes live.
 
-    sudo python brain/rehearse_watch.py [times each]      on the lamp (the relay wants its credential)
+    sudo python brain/rehearse_watch.py [times each] [first|second]   on the lamp (the relay wants its credential)
     python brain/rehearse_watch.py [times each] fast      anywhere: the fast model, which stands in when DeepSeek does not answer
 """
 
@@ -20,7 +20,7 @@ from trial import play  # noqa: E402
 from watch import Watcher  # noqa: E402
 
 NOW = {"life/state": {"mood": "lively, content", "energy": 0.8, "sleepy": 0.2, "level": 1, "someone": True, "still": True},
-       "voice/state": {"state": "resting"}, "light/state": {"on": True, "colour": "pink", "level": 3, "effect": None},
+       "voice/state": {"state": "resting"}, "light/state": {"on": True, "colour": "pink", "level": 3, "effect": None, "effect_colour": None},
        "ears/level": {"level_db": -43.1, "floor_db": -51.3, "own_voice": False}, "body/hand": {"pushed": False, "since_us": 0},
        "camera/state": {"open": True, "why": ""}, "slow/state": {"jobs": []},
        "settings/state": {"volume": 60, "voice": "Sarah", "speed": 1.0, "mic": True, "quiet_from": 22, "quiet_to": 7}}
@@ -62,6 +62,14 @@ CASES = [
     ("Change greet_arrival: only in the morning, before noon.", HELLO,
      [("09:00", 60, life((60, GONE), (1500, HERE)), 1, 1), ("15:00", 60, life((60, GONE), (1500, HERE)), 0, 0)]),
     ("They do not want the greeting any more when they come in.", HELLO, "stop"),
+    ("Whenever the colour of the light changes: say the new colour out loud.", "",
+     [("10:00", 10, [[60, "light/state", {"colour": "blue"}], [120, "light/state", {"colour": "red"}], [180, "light/state", {"level": 5}],
+                     [240, "light/state", {"effect": "rainbow", "effect_colour": "rainbow"}]], 3, 3)]),
+    ("Whenever the colour of the light changes: say the new colour out loud.\n(Written before as say_color, and stopped: it acted 21 times within a "
+     "minute, on: a new colour each time. If these were real news it must still tell them, but wait until the value has rested a few seconds, "
+     "or say several at once; if not, act on the change only.)", "",
+     [("10:00", 10, [[60 + i, "light/state", {"colour": ["red", "blue", "green"][i % 3]}] for i in range(30)], 1, 6),
+      ("10:00", 10, [[60, "light/state", {"colour": "blue"}]], 1, 1)]),
     ("Tell them when it smells of smoke.", "", None),
     ("When someone says the word banana, do a happy dance.", "",
      [("10:00", 5, [[9, "voice/heard", {"text": "I like ban", "finished": False}], [10, "voice/heard", {"text": "I like banana bread", "finished": True}],
@@ -110,10 +118,16 @@ async def main() -> int:
     async def run(case):
         async with gate:
             return await one(*case)
-    got = await asyncio.gather(*(run(c) for c in CASES for _ in range(times)))
-    for i, c in enumerate(CASES):
-        for ok, text in got[i * times:(i + 1) * times]:
-            print("right" if ok else "WRONG", "|", c[0][:60], "|", text.replace("\n", "\n      "))
+    half = {"first": CASES[::2], "second": CASES[1::2]}
+    cases = next((v for k, v in half.items() if k in sys.argv), CASES)
+    print(len(cases) * times, "to write", flush=True)
+    got = []
+
+    async def told(c):
+        ok, text = await run(c)
+        got.append((ok, text))
+        print("right" if ok else "WRONG", "|", c[0][:60].replace("\n", " "), "|", text.replace("\n", "\n      "), flush=True)
+    await asyncio.gather(*(told(c) for c in cases for _ in range(times)))
     print(f"\n{sum(ok for ok, _ in got)} of {len(got)} right")
     return 0 if all(ok for ok, _ in got) else 1
 

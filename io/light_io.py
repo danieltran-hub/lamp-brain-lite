@@ -3,7 +3,7 @@
   light/command {on, colour, level 1-5}          a steady light (latest)
   light/effect  {effect, colour?, seconds?, speed?}   breathe | spin | rainbow | pulse | off (event)
   light/pixels  {pixels: [[r,g,b] x32]}          raw pixels (event; held until the next command)
-  -> light/state {on, colour, level, effect}
+  -> light/state {on, colour, level, effect, effect_colour}   colour is the steady one
 
 One reflex, so a person sees the lamp is listening: while voice/state is listening the
 light breathes gently. Encoding as in os/crates/ring: 10 low primer bytes, 32 GRB pixels
@@ -117,8 +117,9 @@ class LightIO:
         return [tuple(c * k for c in base)] * PIXELS
 
     def publish_state(self):
-        self.bus.publish("light/state", self.steady | {"effect": (self.effect or {}).get("effect")},
-                         kind="latest")
+        e = self.effect or {}
+        shown = None if not e or e["effect"] == "off" else "rainbow" if e["effect"] == "rainbow" else e.get("colour") or self.steady["colour"]
+        self.bus.publish("light/state", self.steady | {"effect": e.get("effect"), "effect_colour": shown}, kind="latest")
 
     async def render(self):
         last = None

@@ -28,6 +28,11 @@ header button{background:var(--on);color:#fff}
 #swatches button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
 #parts{list-style:none;margin:0;padding:0}#parts li{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--soft)}
 #parts b{flex:1;font-weight:500}#parts .bad{color:var(--hot);font-weight:600}
+#doing h3{font-size:16px;margin:18px 0 0}#doing ul{list-style:none;margin:0;padding:0}
+#doing li{padding:10px 0;border-top:1px solid var(--soft);overflow-wrap:anywhere}#doing h3+ul>li:first-child{border-top:0}
+#doing .live{color:var(--teal);font-weight:600}#doing .bad{color:var(--hot);font-weight:600}
+#doing summary{cursor:pointer;color:var(--dim);font-size:14px;min-height:28px;padding-top:4px}
+#doing pre{margin:4px 0 0;padding:10px;background:var(--soft);border-radius:8px;overflow:auto;font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace}
 #logs{background:var(--soft);display:flex;flex-direction:column;height:calc(100vh - var(--top,72px));position:sticky;top:var(--top,72px)}
 #bar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;align-items:center}#bar select{width:auto}#bar input{flex:1 1 130px;width:auto}
 #log{flex:1;overflow:auto;margin:0;padding:0 16px 16px;font:13px/1.55 ui-monospace,"SF Mono",Menlo,monospace}
@@ -42,6 +47,10 @@ header button{background:var(--on);color:#fff}
 <div id="app" hidden>
 <header><h1>Lamp</h1><p id="now" role="status"></p><button id="hush">Stop talking</button></header>
 <main><div id="controls">
+<section id="doing"><h2>What it is doing</h2>
+<h3>Watches and timers you asked for</h3><ul id="own"></ul>
+<h3>Slow brain</h3><ul id="slow"></ul>
+<details id="built"><summary>Built-in watches</summary><ul id="builtin"></ul></details></section>
 <section><h2>Sound</h2>
 <label><span>Volume <output id="volume_o"></output></span><input type="range" data-set="volume" min="0" max="100" step="1"></label>
 <label><span>Voice</span><select data-set="voice"></select></label>
@@ -106,7 +115,32 @@ $('#try').onclick=()=>setTimeout(()=>quiet(send('do',{what:'say',text:'Hello. Th
 $('#talk').onsubmit=e=>{e.preventDefault();talk('ask')};$('#exact').onclick=()=>talk('say');
 async function talk(what){const t=$('#text');if(!t.value.trim())return t.focus();try{await send('do',{what,text:t.value});t.value=''}catch{}}
 
+const ago=t=>{const m=Math.round((Date.now()/1000-t)/60);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+const plain=n=>{n=n.replace(/_/g,' ');return n[0].toUpperCase()+n.slice(1)};
+const when=m=>{if(m.kind==='at'){const d=new Date(m.spec*1000),t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    return 'Once, '+(d.toDateString()===new Date().toDateString()?'today':d.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'}))+' at '+t}
+  if(m.kind==='every')return 'Every '+(m.spec>=3600&&m.spec%3600===0?m.spec/3600+' h':m.spec>=60?+(m.spec/60).toFixed(1)+' min':m.spec+' s');
+  if(m.kind==='cron'){const[a,b,c,d,e]=m.spec.split(' ');const days={'*':'Every day','1-5':'Every weekday','0,6':'Every weekend','6,0':'Every weekend'}[e];
+    return days&&c==='*'&&d==='*'&&/^\d+$/.test(a+b)?`${days} at ${b.padStart(2,'0')}:${a.padStart(2,'0')}`:'By the clock: '+m.spec}
+  return 'Watches '+m.spec.join(', ')};
+const el=(t,text,cls)=>{const e=document.createElement(t);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const more=(k,label,node)=>{const d=el('details');d.dataset.k=k;d.append(el('summary',label),node);return d};
+const fill=(id,items,empty)=>{const u=$(id),was=JSON.stringify(items);if(u.dataset.was===was)return; // leave it alone unless it changed: a person may be reading
+  const open=new Set([...u.querySelectorAll('details[open]')].map(d=>d.dataset.k));u.dataset.was=was;
+  u.replaceChildren(...(items.length?items.map(i=>{const li=el('li',i.title);if(i.live)li.append(el('small',i.live,'live'));for(const t of i.lines)li.append(el('small',t));if(i.bad)li.append(el('small',i.bad,'bad'));
+    if(i.more)li.append(more(i.key,i.label,el(i.code?'pre':'small',i.more)));return li}):[el('li',empty)]));
+  u.querySelectorAll('details').forEach(d=>d.open=open.has(d.dataset.k))};
+function doing(s){
+  const all=s.doing.monitors,acted=m=>m.kind==='at'?'':m.last_acted?`Last acted ${ago(m.last_acted)}, ${m.acted} time${m.acted===1?'':'s'} since the brain started`:'Has not acted since the brain started';
+  const item=m=>({key:m.name,title:m.wish||plain(m.name),lines:[[when(m),acted(m)].filter(Boolean).join('. ')],bad:m.errors?`Failed ${m.errors} time${m.errors===1?'':'s'}: ${m.last_error}`:'',label:'Code',more:m.code,code:true});
+  fill('#own',[...(s.doing.writing||[]).map(w=>({key:w,title:w,live:'The slow brain is writing this one',lines:[]})),...(all||[]).filter(m=>!m.builtin).map(item)],all?'Nothing yet. Try: “say hello when someone arrives”.':'The brain is not running.');
+  fill('#builtin',(all||[]).filter(m=>m.builtin).map(item),'The brain is not running.');
+  const min=x=>x<1?'under a minute':Math.round(x)+' min';
+  const now=s.jobs.filter(j=>j.status==='running'),rest=s.jobs.length-now.length;
+  fill('#slow',now.map(j=>({key:j.id,title:j.task,live:`Working, ${min(j.minutes)} so far`,lines:[j.lately,rest?`${rest} more waiting`:''].filter(Boolean)})),
+    s.parts.slow!=='active'?'The slow brain is not running.':rest?`Starting. ${rest} waiting.`:'Nothing right now. It takes research, plans and code.')}
 function show(s){
+  doing(s);
   $$('[data-set]').forEach(el=>settle(el,s.settings[el.dataset.set]));
   const L=s.life,V={resting:'Resting',listening:'Listening',thinking:'Thinking',speaking:'Speaking'}[s.voice.state]||'Voice is off';
   $('#now').textContent=[V,'someone'in L?(L.someone?'someone is here':'nobody here'):'',L.mood,s.jobs.length?'slow brain: '+s.jobs[0].task.slice(0,60):''].filter(Boolean).join(' · ');

@@ -67,10 +67,10 @@ def watches(d, word):
 
 
 HELLO = [("say hello when someone arrives", 'await robot.say("Will do!")\nwatch("When someone arrives: greeting gesture and say Hello!")\n'
-          '# [14:09:14 watch] set up and running, no need to say so: greet_arrival says Hello when someone arrives')]
+          '# [Tue 04 Aug 14:09:14 watch] set up and running, no need to say so: greet_arrival: says Hello when someone arrives')]
 
 
-RESULT = """[14:14:43 slow_result] the slow brain finished job 11ef after 0.5 min. Asked: Lunar base news
+RESULT = """[Tue 04 Aug 14:14:43 slow_result] the slow brain finished job 11ef after 0.5 min. Asked: Lunar base news
 Your note for now: tell them the key points
 Result: The first crewed module of the lunar base is set to launch in March 2028, a year later than planned. It weighs 15 tonnes, houses four people for thirty days, and was built in Turin. The delay comes from the landing system, whose fuel transfer test was postponed twice. The agency also chose the landing site, a ridge near the south pole that is in sunlight about 85 percent of the time, and named the first crew of four. The cost has risen from 7 to 9 billion dollars.
 Someone is here: tell them now, in parts of one or two sentences, a movement with each."""
@@ -98,6 +98,9 @@ CASES = [
     ("when someone comes", [], "say hello when someone arrives", lambda d: watches(d, "hello")),
     ("when I leave", [], "if I'm gone for a while, turn off the light", lambda d: watches(d, "light")),
     ("when it is loud", [], "tell me to be quiet when it gets too loud in here", lambda d: watches(d, "")),
+    ("colour changes", [], "say out loud the color whenever it changed", lambda d: watches(d, "colo") and "can't" not in d.said()),
+    ("a watch refused", [("tell me when somebody pushes you", 'await robot.say("I cannot feel pushes on my own.")')], "why dont you set a monitor for it?", lambda d: watches(d, "push")),
+    ("volume changes", [], "let me know whenever someone changes your volume", lambda d: watches(d, "volume")),
     ("change a watch", HELLO, "only say hello in the morning, before noon", lambda d: watches(d, "")),
     ("end a watch", HELLO, "ok stop saying hello when people come in", lambda d: d.last("stop") == ("greet_arrival",) or watches(d, "")),
     ("end a timer", [("remind me every 20 minutes to drink water", '@every(1200)\nasync def drink_water(): wake("remind them to drink water")\n\nawait robot.say("Sure, every twenty minutes.")')],
@@ -156,16 +159,16 @@ async def one(env, case, n) -> dict:
     slow = type("Slow", (), {"ask": staticmethod(fake("slow", "accepted")), "jobs": staticmethod(lambda: [])})
     monitors = Monitors(bus, robot.emit, f"{root}/monitors.json")
     ns = {"robot": robot, "web": web, "slow": slow, "weather": fake("weather", "24 degrees with light rain"),
-          "asyncio": asyncio, "remember": fake("remember", "kept"), "tell_when_back": fake("kept", "kept"), "__name__": "kernel"}
+          "asyncio": asyncio, "remember": fake("remember", "kept"), "tell_when_back": fake("kept", "kept"), "clock": lambda: "2:09 PM", "__name__": "kernel"}
     ns |= monitors.api() | {"watch": fake("watch", "being set up"), "stop": fake("stop", True)}
     MAY_WATCH.set(False)
     ctx = Context(PERSONA_AND_API, Memory(f"{root}/memory.json"))
     ctx.kernel_state = "## monitors\n" + "\n".join(DEFAULT_MONITORS.values())
     ctx.system = ctx._system()
     for h, code in before:
-        ctx.add_user(f'[14:09:01 heard] "{h}"')
+        ctx.add_user(f'[Tue 04 Aug 14:09:01 heard] "{h}"')
         ctx.add_assistant(code)
-    ctx.add_user(heard if heard.startswith("[") else f'[14:09:32 heard] "{heard}"')
+    ctx.add_user(heard if heard.startswith("[") else f'[Tue 04 Aug 14:09:32 heard] "{heard}"')
     task, first, codes, llm = asyncio.ensure_future(body()), None, [], LLM.from_env(env)
     try:
         for _ in range(3):  # the turn itself, and what its output or an error leads to
@@ -180,7 +183,7 @@ async def one(env, case, n) -> dict:
             first = first if first is not None else runner.errors[:]
             if not (runner.errors or runner.printed or woke):
                 break
-            ctx.add_user("[14:09:34 result] " + "\n".join(runner.printed + ["error: " + e for e in runner.errors] + woke))
+            ctx.add_user("[Tue 04 Aug 14:09:34 result] " + "\n".join(runner.printed + ["error: " + e for e in runner.errors] + woke))
             woke.clear()
         did += [("monitor", (m.kind, m.spec)) for m in monitors.all.values()]
         try:

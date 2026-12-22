@@ -8,6 +8,8 @@ gateway sends tool JSON in one piece, but text token by token). `StepRunner`:
     there in the next);
   * rewrites `<x>.say(f"... {await v()} ...")` so literal text is spoken at once,
     every `{await ...}` starts immediately and is spliced in when it resolves;
+  * waits at `await robot.say(...)` only while more speech (or a sleep) is to come, so that each part of a
+    story keeps its own movement; what follows the last sentence starts along with it;
   * starts speaking a leading `robot.say("...` while the string is still being
     generated (only when nothing is executing ahead of it, to keep order).
 
@@ -116,6 +118,7 @@ def rewrite(tree: ast.AST) -> ast.AST:
 
 # A statement that opens with robot.say and a string literal, while it is typed.
 _LIVE_SAY = re.compile(r"""^(?P<aw>await\s+)?robot\.say\(\s*(?P<f>[fF]?)(?P<q>"|')""")
+_MORE = re.compile(r"\b(say|sleep)\(")
 _CONTINUATION = re.compile(r"^(else|elif|except|finally|case)\b|^[)\]}]")
 _FENCE = re.compile(r"^\s*```")
 _PROSE = re.compile(r"[A-Z][\w']*,? [\w']+[^=()\[\]{}\n]*(\n|$)")  # a sentence where code should be
@@ -124,7 +127,13 @@ _PROSE = re.compile(r"[A-Z][\w']*,? [\w']+[^=()\[\]{}\n]*(\n|$)")  # a sentence 
 class StepRunner:
     """Feed it the LLM's text as it streams; it runs statements as they complete."""
 
-    def __init__(self, ns: dict, robot, on_source=None):
+    def __init__(self, ns: dict, robot, on_source=None, before: list[str] | None = None):
+        """before: what the replies before this one ran for the same event; the very same action is not done again."""
+        self.before = before or []
+        self.did: list[str] = []  # the actions of this reply
+        self.repeated: list[str] = []  # and those left out as repeats
+        self.fed = asyncio.Event()  # the whole reply is here
+        self.speaking: list[asyncio.Future] = []  # sentences not waited for, only at the very end
         self.ns = ns
         self.robot = robot
         self.on_source = on_source  # called with (name, source) for each def/class
@@ -171,6 +180,7 @@ class StepRunner:
         self.buf = ""
         self._queue_complete(final=True)
         self.queue.put_nowait(_END)
+        self.fed.set()
 
     def _queue_complete(self, final: bool) -> None:
         pending = self.code[self.done_upto:]
@@ -201,7 +211,8 @@ class StepRunner:
             if self.busy or not self.queue.empty():
                 return
             m = _LIVE_SAY.match(tail.lstrip("\n"))
-            if not m:
+            new = tail.strip()
+            if not m or any(b.startswith(new) or new.startswith(b) for b in self.before):  # so far word for word what was said before
                 return
             speech = Speech(live=True)
             self.live = {"speech": speech, "start": len(tail) - len(tail.lstrip("\n")) + m.end(),
@@ -234,12 +245,32 @@ class StepRunner:
             except asyncio.CancelledError:
                 raise
             except Exception as e:  # noqa: BLE001
-                tb = traceback.extract_tb(e.__traceback__)
-                where = next((f"line {f.lineno}: {f.line}" for f in reversed(tb) if f.filename == "<step>"), "")
-                self.errors.append(f"{type(e).__name__}: {e} {where}".strip()
-                                   + f" (the {self.ran} statements before it ran; do not repeat them)")
+                self._failed(e)
             finally:
                 self.busy = False
+        for speech in self.speaking:
+            try:
+                await speech
+            except Exception as e:  # noqa: BLE001
+                self._failed(e)
+
+    def _failed(self, e: Exception) -> None:
+        tb = traceback.extract_tb(e.__traceback__)
+        where = next((f"line {f.lineno}: {f.line}" for f in reversed(tb) if f.filename == "<step>"), "")
+        self.errors.append(f"{type(e).__name__}: {e} {where}".strip()
+                           + f" (the {self.ran} statements before it ran; do not repeat them)")
+
+    async def _heard_out(self, speech: asyncio.Future, rest: str) -> None:
+        """Wait for a sentence to be said, or only until it is clear that nothing more is said after it."""
+        fed = asyncio.ensure_future(self.fed.wait())
+        try:
+            await asyncio.wait({speech, fed}, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            fed.cancel()
+        if speech.done() or _MORE.search(rest + "".join(c for c in self.queue._queue if c is not _END)):
+            await speech
+        else:
+            self.speaking.append(speech)
 
     async def _run_chunk(self, chunk: str) -> None:
         try:
@@ -252,11 +283,27 @@ class StepRunner:
                 self.errors.append(f"SyntaxError: {e.msg} in: {chunk.strip()[:120]}")
             return
         for stmt in tree.body:
-            if self.live is not None and self._is_live_stmt(stmt):
+            if self.live is not None and self._is_say(stmt):
+                self.did.append((ast.get_source_segment(chunk, stmt) or "").strip())
                 await self._finish_live(stmt, chunk)
+                self.ran += 1
                 continue
             first = min([d.lineno for d in getattr(stmt, "decorator_list", [])] + [stmt.lineno])
             src = "".join(chunk.splitlines(keepends=True)[first - 1:stmt.end_lineno]).rstrip()
+            if isinstance(stmt, ast.Expr):
+                if src.strip() in self.before:
+                    self.repeated.append(src.strip())
+                    continue
+                self.did.append(src.strip())
+            if self._is_say(stmt) and isinstance(stmt.value, ast.Await):
+                call = rewrite(ast.Expression(stmt.value.value))
+                code = compile(call, "<step>", "eval", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+                speech = eval(code, self.ns)  # noqa: S307
+                if code.co_flags & inspect.CO_COROUTINE:  # its words had to be waited for
+                    speech = await speech
+                await self._heard_out(_spawn(speech), "".join(chunk.splitlines(keepends=True)[stmt.end_lineno:]))
+                self.ran += 1
+                continue
             mod = rewrite(ast.Module([stmt], []))
             code = compile(mod, "<step>", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
             result = eval(code, self.ns)  # noqa: S307 - the brain's own code
@@ -266,7 +313,7 @@ class StepRunner:
             if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and self.on_source:
                 self.on_source(stmt.name, src)
 
-    def _is_live_stmt(self, stmt: ast.stmt) -> bool:
+    def _is_say(self, stmt: ast.stmt) -> bool:
         call = stmt.value if isinstance(stmt, ast.Expr) else None
         if isinstance(call, ast.Await):
             call = call.value
@@ -293,13 +340,15 @@ class StepRunner:
             live["speech"].push(v)
         live["speech"].close()
         if isinstance(stmt.value, ast.Await):
-            await live["task"]
+            await self._heard_out(live["task"], "".join(chunk.splitlines(keepends=True)[stmt.end_lineno:]))
 
     async def wait(self) -> None:
         await asyncio.shield(self.task)
 
     def cancel(self) -> None:
         self.task.cancel()
+        for speech in self.speaking:
+            speech.cancel()
         if self.live:
             self.live["task"].cancel()
             self.live = None

@@ -267,6 +267,8 @@ class Robot:
             return "timeout"
         if not quiet and d["state"] == "dropped" and "cannot play" in (d.get("why") or ""):  # nothing moved: the brain must know
             self.emit("high", "result", f"error: {name} was not done: {d['why'].split('cannot play: ')[-1][:200]}")
+        elif not quiet and "keep up" in (d.get("why") or ""):
+            self.emit("low", "result", f"{name} was cut short: {d['why'].removeprefix('dropped: ')}")
         return d["state"]
 
     def dance(self, style: str = "groove") -> asyncio.Task:

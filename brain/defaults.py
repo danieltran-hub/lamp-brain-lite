@@ -7,7 +7,8 @@ async def heard(m):
     d = m.data or {}
     text = (d.get("text") or "").strip()
     if d.get("finished") and text:
-        wake(f'"{text}"', interrupt=True)''',
+        sure = " (to you)" if d.get("called") else ""
+        wake(f'"{text}"{sure}', interrupt=True)''',
 
     "touched": '''@on("controls/touch", "controls/pet")
 async def touched(m, _s={"last": 0.0}):  # a default dict keeps state across calls

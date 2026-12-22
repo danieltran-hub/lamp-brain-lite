@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -21,7 +22,8 @@ STATES = {
     "life/state": "someone (is a person near? the right one to use for presence; turns false only after 90 s without motion or "
                   "sound, so a person sitting quietly flips it: a real absence is false for 10 minutes or more), mood, energy, still",
     "voice/state": "state: resting | listening | thinking | speaking",
-    "light/state": "on, colour, level 1-5, effect",
+    "light/state": "on, colour (the steady one), level 1-5, effect (null, breathe, spin, rainbow, pulse, off) and effect_colour: while an "
+                   "effect runs, that is the colour to be seen, which may be rainbow. Changed by voice or by hand on the control page",
     "ears/level": "level_db now, floor_db the room's usual, own_voice: true while the lamp itself speaks (ignore those)",
     "body/hand": "pushed: a hand is pushing the lamp",
     "air/state": "temperature_c, humidity",
@@ -90,10 +92,16 @@ class Watcher:
         self.lock = asyncio.Lock()  # one after the other: the second sees what the first made
         self.open: list[str] = []
         self.tasks: set[asyncio.Task] = set()
+        self.wishes: dict[str, str] = {}  # monitor: the words it was asked for in
+        self.wish_file = file.with_name("wishes.json")
+        if self.wish_file.exists():
+            self.wishes = json.loads(self.wish_file.read_text())
+        self.again: dict[str, float] = {}  # wish: when it was last made again
+        monitors.on_runaway = self.runaway
 
     def watch(self, what: str) -> str:
         """Returns at once; the monitor runs some seconds later."""
-        what = " ".join(str(what).split())
+        what = str(what).strip()
         if what and what not in self.open:
             self.open.append(what)
             self._save()
@@ -110,6 +118,19 @@ class Watcher:
             return
         for what in left:
             self.watch(what)
+
+    def runaway(self, name: str, what: str) -> bool:
+        """One that went off all the time goes back to its writer with the first words and what happened: the fast
+        brain, asked to pass it on, changed the wish."""
+        wish = self.wishes.get(name)
+        if not wish or time.monotonic() - self.again.get(wish, -1e9) < 3600:
+            return False
+        self.again[wish] = time.monotonic()
+        source = self.monitors.all[name].source
+        self.watch(f"{wish}\n(Written before as {name}, and stopped: {what}. If these were real news it must still tell them, but wait until "
+                   f"the value has rested a few seconds, or say several at once; if not, act on the change only. It was:\n{source})")
+        self.emit("low", "watch", f"{name} went off too often; it is being made again as it was wished, say nothing")
+        return True
 
     def _save(self) -> None:
         self.file.write_text(json.dumps(self.open, ensure_ascii=False))
@@ -131,7 +152,10 @@ class Watcher:
         async with self.lock:
             t0 = time.monotonic()
             try:
+                before = {n: m.source for n, m in self.monitors.all.items()}
                 good, text = await self.write(what)
+                if new := [n for n, m in self.monitors.all.items() if before.get(n) != m.source]:
+                    text = f"{', '.join(new)}: {text}"  # its name, or the brain has to guess it to stop it
             except Exception as e:  # noqa: BLE001
                 good, text = False, f"{type(e).__name__}: {e}"[:200]
             self.open.remove(what)
@@ -160,6 +184,10 @@ class Watcher:
                     self.monitors.stop(s)
                 if code:
                     bad = await self.install(code)
+                    names = re.findall(r"^async def (\w+)", code, re.M)
+                    first = what.split("\n(Written before", 1)[0]
+                    self.wishes = {n: w for n, w in self.wishes.items() if n in self.monitors.all} | {n: first for n in names}
+                    self.wish_file.write_text(json.dumps(self.wishes, ensure_ascii=False, indent=1))
                     self.log("watch code\n" + code)
             if not bad:
                 return True, str(d.get("summary") or what)

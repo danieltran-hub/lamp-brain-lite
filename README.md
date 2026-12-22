@@ -243,14 +243,31 @@ flowchart LR
 
 The brain moves in degrees: `robot.move({"turn": 60, "nod": -15}, {"turn": -60})`, `robot.look(x, y)` (`brain/motion.py`).
 
-**Status, 22 December 2026:** the body software with the five-joint map is built and tested on the lamp's computer, but not
-installed; no wide move has been tried yet.
+The production tool also computes the full five-joint map (`map5.npz`, never committed). The file here is its export, which judges the
+base's turn and the head's tilt each with the other straight. What that leaves out can only be the shade against the base with both
+turned, so it was computed from the CAD for all 4.0 million poses this map allows: 17.9 mm at the closest, against 18.0 mm with one of
+them straight. Of 1.3 million poses between the grid points, the map allows none under 8 mm. A bigger file would add nothing.
+
+**On the lamp, 22 December 2026:** installed. Every joint was moved alone to its end, and base, tilt and nod together.
+
+| Joint | Reached, in degrees from standing | Stopped by |
+|---|---|---|
+| Base turn | 103 right, 96 left | as far as asked (just inside the servo end); the map |
+| Head tilt | 95 and 106 | as far as asked (just inside the servo end) |
+| Head nod | 22 up, 70 down | not tried higher; the map |
+| Shoulder | 18 up, 24 down | the map (tipping) |
+| Elbow | 58 and 40 | the map (tipping) |
+
+Effort stayed at a third of the servo's scale or less, and nothing warmed up.
 
 ## Control page
 
 `scripts/panel` opens `http://<lamp>/` signed in, and prints the address and code for a phone. Volume, voice, speed,
-steadiness, microphone, language, how long it listens on, light, own life and quiet hours, talking to it, restarting a part, and
-the live log of every part. `io/panel_io.py` keeps the settings (`/var/lib/lite-panel/settings.json`) and says them on
+steadiness,
+microphone, language, how long it listens on, light, own life and quiet hours, talking to it, restarting a part, and
+the live log of every part. At the top it shows what the lamp is doing: the watches and timers
+people asked for (in their own words, with when each last acted, its errors and its code), those being written, and what
+the slow brain is working on now. `io/panel_io.py` keeps the settings (`/var/lib/lite-panel/settings.json`) and says them on
 `settings/state`; every part follows that without a restart, and the brain can set them too (`robot.louder()`, `robot.set()`).
 The page is plain http on the local network behind the code: anyone on that network who can watch the traffic could read it.
 
@@ -264,8 +281,10 @@ The page is plain http on the local network behind the code: anyone on that netw
 
 **For the model**
 - No cap on calls: a free moment comes every 30 to 90 s with company, every 2 to 5 minutes alone, none in the quiet hours.
-- Ten follow-up turns in a row at most, only to end an error loop.
-- A monitor that wakes, speaks or moves more than 6 times in a minute is stopped, and the brain is told.
+- What was printed or went wrong wakes the brain again, ten times in a row at most. In such a turn a line that already ran for
+  the same event is not run again, so a reply that copies itself does nothing.
+- A monitor that acts more than 6 times in a minute on the same news, or 20 times on new news, is stopped, and goes back to the
+  slow model with what happened.
 - The monitor that hears people cannot be stopped; stopping a name that does not exist is an error.
 - Effects, colours, lengths and moves are checked before they are sent; what is refused comes back to the brain as an error.
 
