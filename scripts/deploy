@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Put brain/ and io/ on the lamp and restart what is named, but never in the middle of a sentence.
+#   scripts/deploy lite-brain lite-light
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[ $# -gt 0 ] || { echo "say what to restart, e.g. scripts/deploy lite-brain" >&2; exit 2; }
+scripts/lamp --sync brain io
+scripts/lamp "set -e
+quiet=0
+for i in \$(seq 300); do   # ten seconds of quiet, for at most five minutes
+  if sudo -n grep -aq '\"state\": *\"resting\"' /run/pai-bus/voice/state/latest; then quiet=\$((quiet+1)); else quiet=0; fi
+  [ \$quiet -ge 10 ] && break; sleep 1
+done
+[ \$quiet -ge 10 ] || { echo 'the lamp is still in a conversation: nothing was changed'; exit 1; }
+sudo -n rsync -a --exclude __pycache__ lamp-brain-lite/brain lamp-brain-lite/io /opt/lite/
+sudo -n systemctl restart $*; sleep 5; systemctl is-active $*"

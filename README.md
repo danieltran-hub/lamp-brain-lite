@@ -35,12 +35,13 @@ The same design as a page, with both prompts in full: [docs/design.html](docs/de
 
 ## Two ways to act
 
-Both are Python written by the LLM.
+Both are Python written by a model.
 
 - **Steps** are the reply itself: async code against `robot` (say, gesture, dance, move, look, see, light, ...), run statement by
   statement while it streams, in a kernel that lives on between turns.
 - **Monitors** are functions it leaves running: `@on(topics)`, `@every(s)`, `@cron(expr)`, `@after(s)`, `@at(time)`. They call
   `note(text)` (low) or `wake(text)` (high). They are saved and come back after a restart.
+  The fast model writes only timers. What watches a topic it asks for in words (see below).
 
 ```python
 await robot.say(f"It's {await weather()} outside, so take a jacket.")
@@ -76,6 +77,31 @@ synthesis is now the bigger wait.
 | First token of code | 304 ms |
 | First words sent to speech | 306 ms |
 | First sound | about 893 ms |
+
+A long answer is said in parts of one or two sentences with a movement each; the next part is prepared while the last one
+plays. If the words still outlast the movement, the head makes small turns until they end.
+
+## Watching is written slowly and tried first
+
+"Say hello when someone arrives" looks easy, but `life/state` is said again every second: the fast model's own version would have
+said hello 1,801 times in half an hour. So it only passes the wish on:
+
+```python
+watch("When someone arrives after being away: greeting gesture and say 'Hello!'.")
+```
+
+```mermaid
+flowchart TB
+  W["watch(wish in words)"] --> D[DeepSeek writes the monitor<br/>and stories it must pass]
+  D --> T{Trial on a clock that jumps:<br/>30 unchanged minutes, then the stories}
+  T -- "wrong: what happened" --> D
+  T -- right --> L[It goes live, the brain gets a note]
+  T -- "wrong three times, or no topic can tell" --> N[The brain says it does not work]
+```
+
+`brain/watch.py` asks, `brain/trial.py` tries, in a process of its own so that a loop without end hangs nothing. If DeepSeek does not
+answer, the fast model writes it, under the same trial. With 10 wishes, twice each, judged by stories it had not seen, the fast model
+got 14 of 20 right. DeepSeek has not been measured on this yet (`brain/rehearse_watch.py`, on the lamp).
 
 ## Three speeds of thinking
 
@@ -165,15 +191,15 @@ local network, and commands Hermes calls risky are refused. It uses the Hermes p
 
 ## DeepSeek decides what to remember
 
-Memory is picked while the lamp is idle and its context is over 6,000 tokens, by DeepSeek with thinking and not by the fast model,
+Memory is picked while the lamp is idle, its context is over 6,000 tokens and there is some conversation to shrink, by DeepSeek with thinking and not by the fast model,
 in the background, so nobody waits. What is said meanwhile is kept word for word. If the answer is unusable, nothing changes and
-it tries again a minute later.
+it tries again ten minutes later.
 
 ```mermaid
 flowchart LR
   I[Idle, and context<br/>over 6,000 tokens] --> D[DeepSeek reads the manual,<br/>the memories and the talk]
   D --> Q{Usable answer?}
-  Q -- no --> K[Keep everything,<br/>try again in a minute]
+  Q -- no --> K[Keep everything,<br/>try again in ten minutes]
   K --> D
   Q -- yes --> O[Add, update, delete memories;<br/>write a short summary]
   O --> N[New context: memories, summary,<br/>and what was said meanwhile]
@@ -212,7 +238,8 @@ flowchart LR
 
 The brain moves in degrees: `robot.move({"turn": 60, "nod": -15}, {"turn": -60})`, `robot.look(x, y)` (`brain/motion.py`).
 
-**Status, 22 December 2026:** the five-joint map is written but not yet tested on the lamp.
+**Status, 22 December 2026:** the body software with the five-joint map is built and tested on the lamp's computer, but not
+installed; no wide move has been tried yet.
 
 ## Control page
 
@@ -233,6 +260,9 @@ The page is plain http on the local network behind the code: anyone on that netw
 **For the model**
 - No cap on calls: a free moment comes every 30 to 90 s with company, every 2 to 5 minutes alone, none in the quiet hours.
 - Ten follow-up turns in a row at most, only to end an error loop.
+- A monitor that wakes, speaks or moves more than 6 times in a minute is stopped, and the brain is told.
+- The monitor that hears people cannot be stopped; stopping a name that does not exist is an error.
+- Effects, colours, lengths and moves are checked before they are sent; what is refused comes back to the brain as an error.
 
 **Known risk:** the fast brain's code runs as root on the lamp, and web text reaches it. Fine for a dev lamp, not for more.
 
@@ -243,7 +273,7 @@ os/        Rust, copied from autonomous-ai/physical-ai (Apache-2.0): bus, body, 
 io/        Python components: voice, light, camera, life, the slow brain's bridge, the control page
 brain/     the brain: one more component on the bus
 deploy/    systemd units, install.sh (replaces lampOS on a dev lamp), Hermes' settings, reach maps
-scripts/   lamp: run a command on the lamp or sync to it; logs, say, panel, slow_test.py
+scripts/   lamp: run a command on the lamp or sync to it; deploy: update it in a quiet moment; logs, say, panel, slow_test.py
 docs/      the design page (build_design.py fills the prompts in from the code)
 ```
 
@@ -252,6 +282,8 @@ docs/      the design page (build_design.py fills the prompts in from the code)
 ```sh
 python3 -m unittest discover -s brain -p "test_*.py"   # unit tests
 python3 brain/sim.py [script.txt]                      # the real brain against a simulated lamp
+python3 brain/rehearse.py 3                            # 30 real requests to the real model; nothing moves
+scripts/deploy lite-brain lite-voice                   # update brain/ and io/, restart these between conversations
 scripts/lamp --sync os brain io deploy .env            # copy to the lamp
 scripts/lamp 'sudo lamp-brain-lite/deploy/install.sh'  # replace lampOS (dev lamp only)
 scripts/lamp 'sudo lamp-brain-lite/deploy/install.sh --restore'

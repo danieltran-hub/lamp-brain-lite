@@ -19,6 +19,7 @@ import json
 import os
 import re
 import time
+from pathlib import Path
 
 COMPACT_PROMPT = """You decide what a small robot desk lamp remembers for good.
 
@@ -108,11 +109,12 @@ class Memory:
 
 class Context:
     def __init__(self, persona_and_api: str, memory: Memory, compact_at: int = 6000,
-                 hard_limit: int = 14000, keep_last: int = 2):
+                 hard_limit: int = 14000, keep_last: int = 2, store: str | None = None):
         self.static = persona_and_api
         self.memory = memory
         self.compact_at, self.hard_limit, self.keep_last = compact_at, hard_limit, keep_last
-        self.messages: list[dict] = []
+        self.store = Path(store) if store else None  # the conversation outlives a restart
+        self.messages: list[dict] = self._load()
         self.kernel_state = ""  # monitors and helpers, refreshed only at compaction
         self.system = self._system()
 
@@ -122,6 +124,22 @@ class Context:
                    f"# Earlier (summary)\n{self.memory.summary or '(nothing yet)'}\n\n"
                    f"# Running in your kernel now\n{self.kernel_state or '(nothing)'}")
         return [{"type": "text", "text": self.static}, {"type": "text", "text": dynamic}]
+
+    def _load(self) -> list[dict]:
+        try:
+            msgs = json.loads(self.store.read_text())
+            ok = all(m["role"] == ("user", "assistant")[i % 2] and isinstance(m["content"], str)
+                     for i, m in enumerate(msgs))
+            return msgs if ok and len(msgs) % 2 == 0 else []
+        except (AttributeError, OSError, ValueError, KeyError, TypeError):
+            return []
+
+    def save(self) -> None:
+        if self.store:
+            tmp = self.store.with_suffix(".tmp")
+            with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+                json.dump(self.messages, f, ensure_ascii=False)
+            tmp.replace(self.store)
 
     def tokens(self) -> int:
         return est_tokens(self.system) + est_tokens(self.messages)
@@ -134,10 +152,14 @@ class Context:
 
     def add_assistant(self, text: str) -> None:
         self.messages.append({"role": "assistant", "content": text or "pass"})
+        self.save()
 
     def needs_compaction(self, idle: bool) -> bool:
+        """Only what was said can shrink: the manual and the memory stay, however long they are."""
+        if len(self.messages) <= self.keep_last:
+            return False
         t = self.tokens()
-        return t > self.hard_limit or (idle and t > self.compact_at)
+        return t > self.hard_limit or (idle and t > self.compact_at and est_tokens(self.messages) > 1000)
 
     async def digest(self, llm, max_items: int = 60) -> dict:
         """What to remember of the conversation so far. Changes nothing: turns may go on meanwhile."""
@@ -168,6 +190,7 @@ class Context:
         while tail and tail[0]["role"] != "user":
             tail = tail[1:]
         self.messages = tail
+        self.save()
         self.kernel_state = kernel_state
         self.system = self._system()
         return {"ops": log, "tokens_before": before, "tokens_after": self.tokens(), "ms": digest["ms"]}

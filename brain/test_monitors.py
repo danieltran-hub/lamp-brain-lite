@@ -99,6 +99,17 @@ class ContextTests(unittest.TestCase):
                                         {"role": "assistant", "content": "pass"}])
         self.assertIs(ctx.system, system)  # frozen between compactions
 
+    def test_a_long_manual_is_no_reason_to_compact(self):
+        ctx = Context("x" * 30000, Memory(tempfile.mktemp()), compact_at=6000)
+        ctx.add_user("hello")
+        ctx.add_assistant("pass")
+        self.assertFalse(ctx.needs_compaction(True))
+        for _ in range(4):
+            ctx.add_user("a" * 1000)
+            ctx.add_assistant("pass")
+        self.assertTrue(ctx.needs_compaction(True))
+        self.assertFalse(ctx.needs_compaction(False))
+
     def test_memory_ops(self):
         m = Memory(tempfile.mktemp())
         m.apply([{"op": "add", "text": "likes jazz"}, {"op": "add", "text": "name is Tung"}])

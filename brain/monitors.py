@@ -17,6 +17,8 @@ In the brain's code (the same persistent namespace as its steps):
 note(text) appends to the brain's context without waking it (low priority).
 wake(text) wakes the brain to decide the next step (high priority).
 A monitor defined again with the same name replaces the old one; stop("name") ends it.
+Those with @on are written by the slow model (watch.py): the fast one says in words what it wants.
+One that wakes, speaks or moves too often is stopped, and the brain is told.
 Sources are saved, so monitors come back after a restart or a compaction.
 """
 
@@ -35,6 +37,13 @@ from typing import Any, Callable
 
 
 CURRENT = contextvars.ContextVar("monitor", default="brain")
+MAY_WATCH = contextvars.ContextVar("may_watch", default=True)  # False in the fast brain's own turns
+ACTED: set[str] = set()  # monitors that woke the brain, spoke or moved during their present run
+MOST_A_MINUTE = 6
+
+
+def acted() -> None:
+    ACTED.add(CURRENT.get())
 
 
 @dataclass
@@ -49,6 +58,7 @@ class Monitor:
     errors: int = 0
     last_error: str = ""
     started: float = field(default_factory=time.time)
+    acts: list[float] = field(default_factory=list)
 
     def describe(self) -> str:
         spec = (", ".join(self.spec) if self.kind == "on" else
@@ -97,7 +107,8 @@ class Cron:
 
 
 class Monitors:
-    def __init__(self, bus, emit: Callable[[str, str, str], None], store: str):
+    def __init__(self, bus, emit: Callable[[str, str, str], None], store: str, builtin=()):
+        self.builtin = set(builtin)
         self.bus = bus
         self.emit = emit  # emit(priority, source, text)
         self.store = store
@@ -108,16 +119,21 @@ class Monitors:
     def api(self) -> dict:
         return {"on": self.on, "every": self.every, "cron": self.cron, "after": self.after,
                 "at": self.at, "stop": self.stop,
-                "wake": lambda text, interrupt=False: self.emit("urgent" if interrupt else "high",
-                                                                CURRENT.get(), str(text)),
+                "wake": self.wake,
                 "note": lambda text: self.emit("low", CURRENT.get(), str(text)),
                 "latest": self.latest, "monitors": self.listing}
+
+    def wake(self, text: str, interrupt: bool = False) -> None:
+        acted()
+        self.emit("urgent" if interrupt else "high", CURRENT.get(), str(text))
 
     def latest(self, topic: str, max_age_s: float | None = None):
         m = self.bus.latest(topic, None if max_age_s is None else int(max_age_s * 1000))
         return m.data if m else None
 
     def on(self, *topics: str):
+        if not MAY_WATCH.get():
+            raise ValueError('you do not write @on yourself; say it in words: watch("what to watch for, and what to do then")')
         return lambda fn: self._add(Monitor(fn.__name__, "on", list(topics), fn))
 
     def every(self, seconds: float):
@@ -136,9 +152,13 @@ class Monitors:
         """One shot at a local time: "17:30" (today, or tomorrow if past) or
         "2026-12-24 08:00"."""
         now = dt.datetime.now()
-        if len(when) <= 5:
-            h, mi = map(int, when.split(":"))
-            t = now.replace(hour=h, minute=mi, second=0, microsecond=0)
+        if isinstance(when, (int, float, dt.datetime)):
+            t = when if isinstance(when, dt.datetime) else dt.datetime.fromtimestamp(when)
+        elif when.startswith("+") and when[1:-1].isdigit() and when[-1] in "smh":  # "+10m"
+            t = now + dt.timedelta(seconds=int(when[1:-1]) * {"s": 1, "m": 60, "h": 3600}[when[-1]])
+        elif len(when) <= 8:
+            h, mi, *sec = map(int, when.split(":"))
+            t = now.replace(hour=h, minute=mi, second=sec[0] if sec else 0, microsecond=0)
             if t <= now:
                 t += dt.timedelta(days=1)
         else:
@@ -146,11 +166,16 @@ class Monitors:
         return lambda fn: self._add(Monitor(fn.__name__, "at", t.timestamp(), fn))
 
     def stop(self, name: str) -> bool:
-        m = self.all.pop(name, None)
-        if m and m.task:
+        name = getattr(name, "__name__", name)
+        if name not in self.all:
+            raise ValueError(f"no monitor {name!r}, nothing was stopped; have: {', '.join(self.all)}")
+        if name == "heard" and "heard" in self.builtin:
+            raise ValueError("heard is how you hear people: it stays. To stop listening: robot.set(mic=False)")
+        m = self.all.pop(name)
+        if m.task:
             m.task.cancel()
         self._save()
-        return m is not None
+        return True
 
     def listing(self) -> list[dict]:
         return [{"name": m.name, "kind": m.kind, "spec": m.spec, "fired": m.fired, "errors": m.errors,
@@ -173,6 +198,7 @@ class Monitors:
 
     async def _call(self, m: Monitor, *args) -> None:
         CURRENT.set(m.name)
+        ACTED.discard(m.name)
         try:
             m.fired += 1
             await asyncio.wait_for(m.fn(*args), timeout=10)
@@ -184,6 +210,13 @@ class Monitors:
             if m.errors in (1, 10, 100):  # tell the brain, without flooding it
                 tb = traceback.format_exc(limit=1).strip().splitlines()[-1]
                 self.emit("low", "error", f"monitor {m.name} failed ({m.errors}x): {tb}")
+        if m.name in ACTED and m.name not in self.builtin:
+            now = time.monotonic()
+            m.acts = [t for t in m.acts if now - t < 60] + [now]
+            if len(m.acts) > MOST_A_MINUTE and self.all.get(m.name) is m:
+                self.emit("high", "error", f"monitor {m.name} went off {len(m.acts)} times within a minute and was stopped. Say sorry in one "
+                                           f"sentence, and have it made again: watch(\"what was wanted, and that {m.name} went off too often\")")
+                self.stop(m.name)
 
     async def _run(self, m: Monitor) -> None:
         if m.kind == "on":

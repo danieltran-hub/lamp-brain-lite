@@ -46,6 +46,9 @@ MOOD_SOCK = os.environ.get("BODY_MOOD_SOCK", "/run/pai-body/mood.sock")
 FRAME = 640  # 20 ms of 16 kHz mono S16LE
 
 
+AHEAD_S = 0.9  # speech is told as done this long before it ends
+
+
 def log(*a):
     print(time.strftime("%H:%M:%S"), *a, flush=True)
 
@@ -72,8 +75,8 @@ class Speaker:
         now = time.monotonic()
         self.until = max(self.until, now) + len(pcm) / (2 * self.RATE)
 
-    async def drained(self):
-        while (left := self.until - time.monotonic()) > 0:
+    async def drained(self, ahead: float = 0.0):
+        while (left := self.until - ahead - time.monotonic()) > 0:
             await asyncio.sleep(min(left, 0.05))
 
     async def cut(self):
@@ -101,6 +104,7 @@ class VoiceIO:
         self.stt_queue: asyncio.Queue[bytes | None] | None = None
         self.say_task: asyncio.Task | None = None
         self.say_id: str | None = None
+        self.says: dict[str, asyncio.Task] = {}  # the one playing and those behind it
         self.say_queue: asyncio.Queue | None = None
         self._tts_ready: asyncio.Future | None = None
 
@@ -321,8 +325,8 @@ class VoiceIO:
 
     # ---- speaking ------------------------------------------------------------------------
     async def interrupt(self):
-        if self.say_task and not self.say_task.done():
-            self.say_task.cancel()
+        for t in list(self.says.values()):
+            t.cancel()
         await self.speaker.cut()
 
     async def hush_loop(self):
@@ -335,7 +339,7 @@ class VoiceIO:
             d = m.data or {}
             sid = d.get("id")
             if d.get("cancel"):
-                if sid == self.say_id:
+                if sid in self.says:
                     await self.interrupt()
                 continue
             if sid != self.say_id:  # a new utterance: queue behind the one playing
@@ -343,20 +347,20 @@ class VoiceIO:
                 self.say_queue = asyncio.Queue()
                 prev = self.say_task
                 self.say_task = asyncio.ensure_future(self.speak(sid, self.say_queue, prev, d.get("follow", True)))
+                self.says[sid] = self.say_task
+                self.say_task.add_done_callback(lambda _, sid=sid: self.says.pop(sid, None))
             if d.get("text"):
                 self.say_queue.put_nowait(d["text"])
             if d.get("end"):
                 self.say_queue.put_nowait(None)
 
     async def speak(self, sid: str, q: asyncio.Queue, prev: asyncio.Task | None, follow: bool = True):
-        result = "spoken"
-        ws = None
+        result, told = "spoken", False
+        ws = sender = None
         try:
             if self.more:  # the person went on: this answers half a question
                 raise asyncio.CancelledError
             ws = await self.take_tts()
-            if prev and not prev.done():
-                await asyncio.shield(prev)
 
             async def send():
                 # Flush once at the first clause boundary: ElevenLabs otherwise holds the
@@ -377,14 +381,23 @@ class VoiceIO:
                 if d.get("audio"):
                     if first is None:
                         first = time.monotonic()
+                        if prev and not prev.done():  # made ready while the one before it was still heard
+                            await asyncio.wait({prev})
                         if self.listen_task and not self.listen_task.done():
                             self.listen_task.cancel()  # no echo cancellation: deaf while speaking
                         self.set_state("speaking")
-                        log(f"first audio {1000 * (first - t0):.0f} ms after the first text")
+                        log(f"first audio {1000 * (first - t0):.0f} ms after the first text" + (
+                            f", {1000 * max(0, time.monotonic() - self.speaker.until):.0f} ms after the part before" if prev and self.speaker.until > t0 else ""))
                     await self.speaker.write(base64.b64decode(d["audio"]))
                 if d.get("isFinal"):
                     break
-            sender.cancel()
+            if prev and not prev.done():
+                await asyncio.wait({prev})
+            # Told a little before the last word is out: the next part, and the movement that goes
+            # with it, are then ready the moment this one ends.
+            await self.speaker.drained(AHEAD_S)
+            self.bus.publish("voice/say_done", {"id": sid, "result": result}, kind="event")
+            told = True
             await self.speaker.drained()
         except asyncio.CancelledError:
             result = "interrupted"
@@ -392,9 +405,12 @@ class VoiceIO:
             log("speak failed:", e)
             result = f"failed: {e}"
         finally:
+            if sender is not None:
+                sender.cancel()
             if ws is not None:
                 asyncio.ensure_future(ws.close())
-            self.bus.publish("voice/say_done", {"id": sid, "result": result}, kind="event")
+            if not told:
+                self.bus.publish("voice/say_done", {"id": sid, "result": result}, kind="event")
             if self.say_id == sid and not self.more:
                 self.set_state("resting")
                 self.passes = 0

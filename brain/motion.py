@@ -22,14 +22,24 @@ JOINTS = {  # name: (place in a frame, sign, lowest and highest degrees, fastest
 }
 
 
+WORDS = {"left": ("turn", -1), "right": ("turn", 1), "up": ("nod", 1), "down": ("nod", -1)}
+
+
+def plain(pose):
+    """{"left": 60} is {"turn": -60}: signs are easy to get wrong."""
+    if not isinstance(pose, dict):
+        return pose
+    return {WORDS[k][0] if k in WORDS else k: float(v) * WORDS[k][1] if k in WORDS else v for k, v in pose.items()}
+
+
 def frames(poses, hold: float = 0.3) -> list[list[int]]:
     if not poses:
         raise ValueError("move needs a pose, e.g. robot.move({'turn': 40, 'nod': 10})")
     at = dict.fromkeys(JOINTS, 0.0)
     out = [[0] * 5]
-    for pose in [*poses, dict.fromkeys(JOINTS, 0.0)]:
+    for pose in [*map(plain, poses), dict.fromkeys(JOINTS, 0.0)]:
         if not isinstance(pose, dict) or set(pose) - set(JOINTS) - {"hold"}:
-            raise ValueError(f"a pose is a dict of {', '.join(JOINTS)} in degrees (and hold in seconds), not {pose!r}")
+            raise ValueError(f"a pose is a dict of left, right, up, down, {', '.join(JOINTS)} in degrees (and hold in seconds), not {pose!r}")
         to = at | {k: max(JOINTS[k][2], min(JOINTS[k][3], float(v))) for k, v in pose.items() if k != "hold"}
         # eased in and out: the middle of a smooth step is 1.5 times its average speed
         need = max([1.5 * abs(to[k] - at[k]) / JOINTS[k][4] for k in JOINTS] + [0.3])

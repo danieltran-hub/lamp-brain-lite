@@ -1,7 +1,7 @@
 """light-io: the 32-pixel WS2812 ring on /dev/spidev3.0, driven from the bus.
 
   light/command {on, colour, level 1-5}          a steady light (latest)
-  light/effect  {effect, colour?, seconds?}      breathe | spin | rainbow | pulse | off (event)
+  light/effect  {effect, colour?, seconds?, speed?}   breathe | spin | rainbow | pulse | off (event)
   light/pixels  {pixels: [[r,g,b] x32]}          raw pixels (event; held until the next command)
   -> light/state {on, colour, level, effect}
 
@@ -89,20 +89,22 @@ class LightIO:
             self.effect = e = None
         if e:
             colour, kind = e.get("colour") or s["colour"], e["effect"]
-            base = scaled(colour, max(3, s["level"]))
+            t *= e.get("speed", 1.0)
+            if kind == "rainbow" or colour == "rainbow":
+                f = CEILING * LEVEL[max(3, s["level"])]
+                ring = [tuple(f * v for v in colorsys.hsv_to_rgb((i / PIXELS + t / 4) % 1, 1, 1)) for i in range(PIXELS)]
+            else:
+                ring = [scaled(colour, max(3, s["level"]))] * PIXELS
+            k = 1.0
             if kind == "breathe":
                 k = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(t * 2 * math.pi / 3))
-                return [tuple(c * k for c in base)] * PIXELS
-            if kind == "pulse":
+            elif kind == "pulse":
                 k = max(0.15, abs(math.sin(t * math.pi * 2)))
-                return [tuple(c * k for c in base)] * PIXELS
-            if kind == "spin":
+            elif kind == "spin" and colour != "rainbow":  # a rainbow goes round whole, without the dark tail
                 head = (t * 16) % PIXELS
-                return [tuple(c * max(0.08, 1 - ((i - head) % PIXELS) / 10) for c in base)
-                        for i in range(PIXELS)]
-            if kind == "rainbow":
-                return [tuple(255 * v * CEILING / 255 * LEVEL[s["level"]] for v in
-                              colorsys.hsv_to_rgb(((i / PIXELS) + t / 4) % 1, 1, 1)) for i in range(PIXELS)]
+                return [tuple(c * max(0.08, 1 - ((i - head) % PIXELS) / 10) for c in ring[i]) for i in range(PIXELS)]
+            if kind != "off":
+                return [tuple(c * k for c in pixel) for pixel in ring]
             if kind == "off":
                 return [(0, 0, 0)] * PIXELS
         if not s["on"]:
@@ -145,7 +147,7 @@ class LightIO:
         self.raw = None
         secs = d.get("seconds")
         self.effect = None if d.get("effect") in (None, "none") else {
-            "effect": d["effect"], "colour": d.get("colour"),
+            "effect": d["effect"], "colour": d.get("colour"), "speed": float(d.get("speed") or 1),
             "until": time.monotonic() + float(secs) if secs else 1e18}
         self.publish_state()
 

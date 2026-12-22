@@ -199,6 +199,12 @@ class Bus:
             dirs[:] = [d for d in dirs if d not in ("subs", "pubs")]
         return sorted(out)
 
+    def has_listener(self, topic: str) -> bool:
+        try:
+            return any(os.scandir(os.path.join(self.root, topic, "subs")))
+        except OSError:
+            return False
+
     def declaration(self, topic: str) -> dict | None:
         try:
             with open(os.path.join(self.root, topic, "declaration")) as f:

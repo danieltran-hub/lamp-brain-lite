@@ -68,8 +68,17 @@ class Speech:
         return "".join([c async for c in self.chunks()])
 
 
+async def _value(v):
+    return v
+
+
+def _maybe(v) -> Awaitable:
+    """`await` on something that is already done is harmless, not an error."""
+    return v if inspect.isawaitable(v) else _value(v)
+
+
 def _spawn(coro: Awaitable) -> asyncio.Future:
-    return asyncio.ensure_future(coro)
+    return asyncio.ensure_future(_maybe(coro))
 
 
 def _speech_parts(js: ast.JoinedStr) -> list[ast.expr]:
@@ -87,6 +96,11 @@ def _speech_parts(js: ast.JoinedStr) -> list[ast.expr]:
 
 
 class _SayRewriter(ast.NodeTransformer):
+    def visit_Await(self, node: ast.Await) -> ast.AST:
+        self.generic_visit(node)
+        node.value = ast.Call(ast.Name("_maybe", ast.Load()), [node.value], [])
+        return node
+
     def visit_Call(self, node: ast.Call) -> ast.AST:
         self.generic_visit(node)
         if (isinstance(node.func, ast.Attribute) and node.func.attr == "say"
@@ -104,6 +118,7 @@ def rewrite(tree: ast.AST) -> ast.AST:
 _LIVE_SAY = re.compile(r"""^(?P<aw>await\s+)?robot\.say\(\s*(?P<f>[fF]?)(?P<q>"|')""")
 _CONTINUATION = re.compile(r"^(else|elif|except|finally|case)\b|^[)\]}]")
 _FENCE = re.compile(r"^\s*```")
+_PROSE = re.compile(r"[A-Z][\w']*,? [\w']+[^=()\[\]{}\n]*(\n|$)")  # a sentence where code should be
 
 
 class StepRunner:
@@ -128,6 +143,7 @@ class StepRunner:
         self.ns["print"] = self._print
         self.ns.setdefault("Speech", Speech)
         self.ns.setdefault("_spawn", _spawn)
+        self.ns.setdefault("_maybe", _maybe)
 
     def _print(self, *args, sep=" ", **_):
         self.printed.append(sep.join(map(str, args))[:2000])
@@ -229,7 +245,11 @@ class StepRunner:
         try:
             tree = ast.parse(chunk, "<step>")
         except SyntaxError as e:
-            self.errors.append(f"SyntaxError: {e.msg} in: {chunk.strip()[:120]}")
+            if _PROSE.match(chunk.strip()):
+                self.errors.append("nobody heard that: you wrote words, not code. If they were meant to be heard, "
+                                   f"robot.say(...) them: {chunk.strip()[:120]}")
+            else:
+                self.errors.append(f"SyntaxError: {e.msg} in: {chunk.strip()[:120]}")
             return
         for stmt in tree.body:
             if self.live is not None and self._is_live_stmt(stmt):

@@ -25,11 +25,12 @@ from context import Context, Memory  # noqa: E402
 from defaults import DEFAULT_MONITORS  # noqa: E402
 from deep import Deep  # noqa: E402
 from llm import LLM, load_env  # noqa: E402
-from monitors import Monitors  # noqa: E402
+from monitors import MAY_WATCH, Monitors  # noqa: E402
 from prompt import PERSONA_AND_API  # noqa: E402
 from robot import Robot  # noqa: E402
 from slow import SlowBrain  # noqa: E402
 from steps import StepRunner  # noqa: E402
+from watch import Watcher  # noqa: E402
 from web import Web  # noqa: E402
 
 HERE = Path(__file__).parent
@@ -51,11 +52,12 @@ class Brain:
         self.digest_after = 0.0
         self.events: asyncio.Queue = asyncio.Queue()
         self.robot = Robot(self.bus, self.emit)
-        self.monitors = Monitors(self.bus, self.emit, str(self.state / "monitors.json"))
+        self.monitors = Monitors(self.bus, self.emit, str(self.state / "monitors.json"), DEFAULT_MONITORS)
         self.memory = Memory(str(self.state / "memory.json"))
         self.ctx = Context(PERSONA_AND_API, self.memory,
                            compact_at=int(env.get("COMPACT_AT", 6000)),
-                           hard_limit=int(env.get("COMPACT_HARD", 14000)))
+                           hard_limit=int(env.get("COMPACT_HARD", 14000)),
+                           store=str(self.state / "messages.json"))
         self.helpers: dict[str, str] = {}  # def name -> source, for the kernel summary
         self.kept_file = self.state / "kept.json"  # things to tell once someone is there
         self.kept: list[str] = json.loads(self.kept_file.read_text()) if self.kept_file.exists() else []
@@ -65,7 +67,12 @@ class Brain:
         self.web = Web()
         self.ns |= {"web": self.web, "weather": self.web.weather}
         self.ns.update(self.monitors.api())
+        self.watcher = Watcher(self.bus, self.emit, self.monitors, Deep(), self.llm, self.install, self.state / "watch.json", log)
+        self.ns["watch"] = self.watcher.watch
         self.pending: list[str] = []
+        if self.ctx.messages:
+            self.pending.append(self._line("note", "you were restarted; if you were in the middle of saying or doing "
+                                           "something, it was cut off there", time.time()))
         self.turn: asyncio.Task | None = None
         self.runner: StepRunner | None = None
         self.error_streak = 0
@@ -161,13 +168,14 @@ class Brain:
         lines = self.pending + [f"[you were cut off while saying {s}]" for s in interrupted] + highs
         notes, self.pending = self.pending, []
         self.ctx.add_user("\n".join(lines))
+        MAY_WATCH.set(False)  # in this turn only: @on is written by the slow model
         runner = self.runner = StepRunner(self.ns, self.robot, on_source=self._on_source)
         first_say: list[float] = []
         out = ""
         t0 = time.monotonic()
         metrics = {"event_to_llm_ms": round((t0 - woke_at) * 1000), "tokens_in": self.ctx.tokens()}
         try:
-            async for tok in self.llm.stream(self.ctx.system, self.with_images(), max_tokens=700,
+            async for tok in self.llm.stream(self.ctx.system, self.with_images(), max_tokens=2500,
                                              stop=["\n```"]):
                 out += tok
                 runner.feed(tok)
@@ -195,12 +203,13 @@ class Brain:
             self.turns_log.write(json.dumps(metrics) + "\n")
             self.turns_log.flush()
             log("turn", metrics)
-            log("code\n" + out.strip())
+            log("code\n" + (runner.code.strip() or out.strip()))  # as run, without the ``` marks
         await runner.wait()
         if "heard" in sources and runner.code.strip() in ("pass", ""):
             self.bus.publish("voice/passed", {}, kind="event")
         if sources == {"moment"} and runner.code.strip() in ("pass", "") and len(self.ctx.messages) > 1:
             del self.ctx.messages[-2:]  # nothing happened: leave no trace (the cached prefix is kept)
+            self.ctx.save()
             self.pending = notes + self.pending
         if sources == {"moment"} and (did := re.findall(r"robot\.(\w+\([^)\n]*\))", runner.code)):
             self.lately = (self.lately + [f"{time.strftime('%H:%M')} {' '.join(did)[:90]}"])[-6:]
@@ -280,6 +289,8 @@ class Brain:
                     if self.turn and not self.turn.done():
                         continue  # between turns only
                     done, self.digesting = self.digesting, None
+                    if done.exception():
+                        self.digest_after = time.monotonic() + 600  # e.g. the day's quota is used up: do not press
                     info = self.ctx.settle(done.result(), self.kernel_state())
                     log("compacted", self.deep.last, info)
                     await self.llm.warm(self.ctx.system, self.ctx.messages)
@@ -292,7 +303,7 @@ class Brain:
                     await self.llm.warm(self.ctx.system, self.ctx.messages)  # keep TLS + cache warm
                     last_warm = time.monotonic()
             except Exception as e:  # noqa: BLE001
-                log("housekeeping failed:", e)
+                log("housekeeping (remembering, keeping the model warm) failed, tried again later:", e)
 
     async def digest(self) -> dict:
         try:
@@ -303,6 +314,14 @@ class Brain:
             log("DeepSeek failed, the context is full: the fast model writes a summary only:", type(e).__name__, e)
             return await self.ctx.digest(self.llm) | {"ops": []}
 
+    async def install(self, code: str) -> list[str]:
+        """Run monitor code outside a turn; returns what went wrong."""
+        r = StepRunner(self.ns | {}, self.robot, on_source=self._on_source)  # its own copy: a turn may be running
+        r.feed(code + "\n")
+        r.finish()
+        await r.wait()
+        return r.errors
+
     async def load_kernel(self) -> None:
         """Bring back saved monitors (or the defaults on a first start)."""
         sources = self.monitors.saved_sources()
@@ -311,19 +330,18 @@ class Brain:
         offered = json.loads(offered_file.read_text()) if offered_file.exists() else []
         sources |= {n: s for n, s in DEFAULT_MONITORS.items() if n not in offered and n not in sources}
         for name, src in sources.items():
-            r = StepRunner(self.ns, self.robot, on_source=self._on_source)
-            r.feed(src + "\n")
-            r.finish()
-            await r.wait()
-            if r.errors:
-                log(f"monitor {name} did not load: {r.errors}")
+            if errors := await self.install(src):
+                log(f"monitor {name} did not load: {errors}")
         offered_file.write_text(json.dumps(sorted(set(offered) | set(DEFAULT_MONITORS))))
         self.ctx.kernel_state = self.kernel_state()
         self.ctx.system = self.ctx._system()
         log("kernel:", ", ".join(self.monitors.all))
 
     async def run(self) -> None:
+        self.robot.ends.listen("body/gesture")
+        self.robot.ends.listen("voice/say_done")
         await self.load_kernel()
+        self.watcher.resume()
         await self.llm.warm(self.ctx.system, self.ctx.messages)
         log(f"ready: {self.ctx.tokens()} tokens of context, ttft {self.llm.last_ttft_ms:.0f} ms")
         await asyncio.gather(self.event_loop(), self.housekeeping())

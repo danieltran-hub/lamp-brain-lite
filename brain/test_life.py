@@ -144,6 +144,7 @@ class RobotTests(unittest.TestCase):
             s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
             s.bind(robot.mood_sock)
             t = robot.gesture("nod")
+            await asyncio.sleep(0.05)  # the body answers what it was sent
             bus.publish("body/gesture", {"name": "nod", "state": "over"}, kind="event")
             r = await t
             s.close()

@@ -52,7 +52,7 @@ async def slow_result(m, _s={"seen": []}):
     wake(f"the slow brain {'finished' if d.get('status') == 'done' else 'FAILED'} job {d.get('id')} "
          f"after {d.get('minutes')} min. Asked: {d.get('task')}\\nYour note for now: {d.get('then') or '(none)'}\\n"
          f"Result: {d.get('text')}\\n"
-         + ("Someone is here: tell them now with say()." if here else
+         + ("Someone is here: tell them now, in parts of one or two sentences, a movement with each." if here else
             "NOBODY is here, say() would be missed: call tell_when_back('...the answer in one or two sentences...') now, or it is lost.")
          + " Only if your note asks for silence: pass.")''',
 
