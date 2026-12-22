@@ -1,36 +1,268 @@
 # lamp-brain-lite
 
-The lamp's basic components, and one low-latency LLM brain on top of them.
+**A fast brain that writes code as it thinks, and a slow one it can ask.**
+
+A small brain for a robot desk lamp. Senses become events, events become turns, and each turn is Python that starts running
+before the model has finished writing it. Work that takes time goes to a second brain, and its answer comes back as one more
+event. It replaces lampOS on a dev lamp, on top of lampOS's own basic components.
+
+```mermaid
+flowchart TB
+  subgraph S[Senses]
+    direction TB
+    V[voice-io<br/>speech to text]
+    T[touch, sounds,<br/>wake word, air]
+    C[camera-io<br/>last 8 s, in memory]
+    L[life<br/>mood, presence,<br/>free moments]
+  end
+  S --> M[Monitors: small Python functions<br/>on topics, timers and cron]
+  M -- "urgent: cuts in · high: next turn · low: a note" --> X[(Context<br/>one messages array)]
+  X --> B{{Fast LLM<br/>qwen4-35b-a3b, thinking off}}
+  D[Idle: remember<br/>DeepSeek picks facts] <--> X
+  B -- "Python, streamed" --> R[Step runner: runs each line<br/>once it is whole, speech even sooner]
+  R -- "results, pictures" --> X
+  R -- "new monitors" --> M
+  R --> A[Voice, body, light]
+  R <--> W[Look up<br/>web, weather]
+  R -- "ask, steer, stop" --> H[Slow brain<br/>Hermes agent on DeepSeek]
+  H -- "progress: low<br/>result: high" --> M
+```
+
+*Urgent* is a person speaking, and it stops the lamp mid-sentence. *High* waits for the current turn to end, unless the lamp is
+only doing something of its own. *Low* adds a line for next time.
+
+The same design as a page, with both prompts in full: [docs/design.html](docs/design.html) (download it to view).
+
+## Two ways to act
+
+Both are Python written by the LLM.
+
+- **Steps** are the reply itself: async code against `robot` (say, gesture, dance, move, look, see, light, ...), run statement by
+  statement while it streams, in a kernel that lives on between turns.
+- **Monitors** are functions it leaves running: `@on(topics)`, `@every(s)`, `@cron(expr)`, `@after(s)`, `@at(time)`. They call
+  `note(text)` (low) or `wake(text)` (high). They are saved and come back after a restart.
+
+```python
+await robot.say(f"It's {await weather()} outside, so take a jacket.")
+```
+
+The lamp says the literal words at once, while `weather()` loads, and splices the value in when it arrives.
+
+## How fast it is
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant V as voice-io
+  participant B as Fast LLM
+  participant R as Step runner
+  P->>V: "What's the weather like?"
+  V->>B: heard (urgent)
+  B-->>R: robot.say(f"It's {await ...
+  R->>V: "It's"
+  V->>P: starts speaking
+  B-->>R: ... weather()} outside.")
+  R->>R: weather() loads meanwhile
+  R->>V: "28 degrees and cloudy outside."
+  V->>P: goes on in the same breath
+```
+
+One real turn on the lamp, 22 December 2026. The model answers in 0.3 s; making the first sound takes twice as long, so speech
+synthesis is now the bigger wait.
+
+| What | After the words are transcribed |
+|---|---|
+| Event reaches the LLM | under 1 ms |
+| First token of code | 304 ms |
+| First words sent to speech | 306 ms |
+| First sound | about 893 ms |
+
+## Three speeds of thinking
+
+The fast model answers people. Anything it cannot know or do in one breath goes elsewhere, and it stays free to talk meanwhile.
+
+| | How long | What |
+|---|---|---|
+| **Answer now** | first code in about 0.3 s | qwen4-35b-a3b, self-hosted. Talk, moves, light, reminders. A person can always cut in. |
+| **Look it up** | 1.2 to 1.6 s | `web.search()` and `web.read()` through the relay, `weather()` from Open-Meteo. It says "let me check" first. Web text is marked as facts, never as instructions. |
+| **Hand it over** | 10 s to many minutes | `slow.ask()` to a long-lived [Hermes](https://nousresearch.com) agent on DeepSeek, for research, code, comparisons and plans. |
+
+## What the fast LLM receives each turn
+
+Ordered for caching: whatever changes least comes first, and nothing above the last block is rewritten between compactions.
+
+1. **System block 1**, about 2,700 tokens, frozen: persona, how to reply, own-time rules, the `robot` API, monitors, topics.
+2. **System block 2**, frozen until the next compaction: numbered memories, a summary of at most 80 words, every live monitor.
+3. **Messages**, only ever appended: event lines from the lamp, and the code it ran.
+4. **The newest message**, the only new part: waiting notes, the event, then camera frames, sent once and never stored.
 
 ```
-os/        Rust, copied from autonomous-ai/physical-ai: bus, msgs, body, controls, name (wake word),
-           ears, air, ring/audio libraries. See os/README.md.
-io/        voice_io.py  mic -> mic2/audio + speech-to-text -> voice/heard;
-                        voice/say_stream -> text-to-speech -> speaker; voice/state
-           light_io.py  the LED ring: light/command, light/effect, light/pixels -> light/state
+user       [12:51:02 heard] "what am I doing right now?"
+assistant  robot.say("Let me take a peek!"); await robot.see(3)
+user       [12:51:03 result] you looked: 6 pictures, oldest first          + 6 images
+assistant  await robot.say("You are stretching your arm up towards the ceiling.")
+           robot.gesture("curious")
+```
+
+It also gets free moments of its own, when nobody asks:
+
+```
+user       [12:53:32 moment] a free moment: someone just came into view after a while away.   + 4 images
+assistant  robot.light(colour="warm", level=4)
+           robot.gesture("greeting")
+           await robot.say("Welcome back.")
+```
+
+Separate frames beat one tiled picture (30 drawn scenes per format; tiling sometimes turned leaving into waving):
+
+| Format | Right |
+|---|---|
+| 6 separate frames, 588 tokens | 30 of 30 |
+| 9 separate frames, 834 tokens | 30 of 30 |
+| 9 tiled 3 by 3, 766 tokens | 29 of 30 |
+| 6 tiled 3 by 2, 556 tokens | 27 of 30 |
+| 4 tiled 2 by 2, 406 tokens | 26 of 30 |
+
+## The two brains only exchange messages
+
+The fast brain publishes a job and gets on with its life. Progress never gets a turn. A result gets the next one, and the fast
+brain decides what to do with it: say it if someone is there, `tell_when_back()` if nobody is, nothing if asked to keep quiet.
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant F as Fast brain
+  participant S as Slow brain
+  P->>F: "Find me a quiet desk fan."
+  F->>P: "On it, I'll tell you."
+  F->>S: slow/ask
+  S-->>F: slow/update (low: a note)
+  P->>F: "Under 50 dollars, please."
+  F->>S: slow/steer
+  S-->>F: slow/update (low: a note)
+  S->>F: slow/result (high: a turn now)
+  F->>S: slow/ack
+  alt someone is there
+    F->>P: says it in one to three sentences
+  else nobody is there
+    F->>F: tell_when_back()
+  else asked to keep quiet
+    F->>F: nothing
+  end
+```
+
+| Topic | From | What it does |
+|---|---|---|
+| `slow/ask` | fast | The job, and a note to itself: who asked, speak or keep quiet |
+| `slow/steer` | fast | New guidance, taken into the job while it runs |
+| `slow/stop` | fast | Cancel |
+| `slow/update` | slow | **Low.** One line in the context, no turn |
+| `slow/result` | slow | **High.** Wakes the fast brain; sent again until acknowledged |
+
+One job runs at a time, in one lasting session, for 60 minutes at most. A job cut off by a restart is reported as failed, never
+repeated. The agent is boxed in (`deploy/units/lite-hermes.service`): no keys, bus, camera, microphone, motors, home folders or
+local network, and commands Hermes calls risky are refused. It uses the Hermes program lampOS installed, so removing that breaks it.
+
+## DeepSeek decides what to remember
+
+Memory is picked while the lamp is idle and its context is over 6,000 tokens, by DeepSeek with thinking and not by the fast model,
+in the background, so nobody waits. What is said meanwhile is kept word for word. If the answer is unusable, nothing changes and
+it tries again a minute later.
+
+```mermaid
+flowchart LR
+  I[Idle, and context<br/>over 6,000 tokens] --> D[DeepSeek reads the manual,<br/>the memories and the talk]
+  D --> Q{Usable answer?}
+  Q -- no --> K[Keep everything,<br/>try again in a minute]
+  K --> D
+  Q -- yes --> O[Add, update, delete memories;<br/>write a short summary]
+  O --> N[New context: memories, summary,<br/>and what was said meanwhile]
+```
+
+One made-up day with traps, three runs per setup, 45 checks:
+
+| Setup | Right |
+|---|---|
+| DeepSeek Flash, thinking, new prompt | 44 of 45, 18 to 22 s |
+| qwen4, new prompt | 41 of 45, about 2 s |
+| qwen4, old prompt | 34 of 45, about 2 s |
+
+## Reach map
+
+The body has no fixed box per joint any more. `deploy/reach/lamp-ee17.json` (installed as `/var/lib/pai-body/reach-map.json`,
+root's, read only) is the production repo's five-joint map, `os/tools/reach`, laid on this lamp's own folded arm: it says which
+poses do not hit the lamp, hit the table or tip it over. The body asks it about every goal and holds the pose where it was if the
+answer is no; that is all the checking there is. Upstream's body only holds three joints by the map and keeps boxes for the base
+and the head's roll; `ReachMap::refused_all` and `whole_map` in `body.rs` (marked `lite:`) add the other two. Without the map
+file, or with one that names another lamp, the body is back to the old boxes. Kept: each servo's own stored ends, and the stops
+for force, heat, stalls and a hand. The map does not know the cable, and its masses are V1's estimates.
+
+```mermaid
+flowchart LR
+  G[A goal for all five joints] --> T{Does this move tip<br/>the lamp over?}
+  T -- yes --> X[Dropped whole]
+  T -- no --> P{Arm and head pose<br/>on the map?}
+  P -- no --> H[Hold the pose<br/>where it was]
+  P -- yes --> Y{Base turn and head roll<br/>on the map there?}
+  Y -- no --> Z[Hold those two,<br/>move the rest]
+  Y -- yes --> W[Send to the servos]
+  H --> W
+  Z --> W
+```
+
+The brain moves in degrees: `robot.move({"turn": 60, "nod": -15}, {"turn": -60})`, `robot.look(x, y)` (`brain/motion.py`).
+
+**Status, 22 December 2026:** the five-joint map is written but not yet tested on the lamp.
+
+## Control page
+
+`scripts/panel` opens `http://<lamp>/` signed in, and prints the address and code for a phone. Volume, voice, speed,
+steadiness, microphone, language, how long it listens on, light, own life and quiet hours, talking to it, restarting a part, and
+the live log of every part. `io/panel_io.py` keeps the settings (`/var/lib/lite-panel/settings.json`) and says them on
+`settings/state`; every part follows that without a restart, and the brain can set them too (`robot.louder()`, `robot.set()`).
+The page is plain http on the local network behind the code: anyone on that network who can watch the traffic could read it.
+
+## Limits enforced in code, not in the prompt
+
+**For people**
+- Unprompted remarks: one an hour, only with someone there, never 22:00 to 07:00 (all three can be changed on the control page).
+- The microphone closes after 8 to 10 s of silence, and after 20 s whatever happens.
+- The privacy slide shuts the camera and clears its frames.
+- "Stop moving by yourself" is remembered across restarts.
+
+**For the model**
+- No cap on calls: a free moment comes every 30 to 90 s with company, every 2 to 5 minutes alone, none in the quiet hours.
+- Ten follow-up turns in a row at most, only to end an error loop.
+
+**Known risk:** the fast brain's code runs as root on the lamp, and web text reaches it. Fine for a dev lamp, not for more.
+
+## What is where
+
+```
+os/        Rust, copied from autonomous-ai/physical-ai (Apache-2.0): bus, body, controls, wake word, ears, air. See os/README.md
+io/        Python components: voice, light, camera, life, the slow brain's bridge, the control page
 brain/     the brain: one more component on the bus
-deploy/    systemd units (lite.target) and install.sh (replaces lampOS on a dev lamp)
-scripts/   lamp: run a command on the lamp or sync files to it (hosts in .env)
+deploy/    systemd units, install.sh (replaces lampOS on a dev lamp), Hermes' settings, reach maps
+scripts/   lamp: run a command on the lamp or sync to it; logs, say, panel, slow_test.py
+docs/      the design page (build_design.py fills the prompts in from the code)
 ```
 
-## The brain
+## Running
 
-One messages array, one LLM, and two ways to act, both written as Python by the LLM:
+```sh
+python3 -m unittest discover -s brain -p "test_*.py"   # unit tests
+python3 brain/sim.py [script.txt]                      # the real brain against a simulated lamp
+scripts/lamp --sync os brain io deploy .env            # copy to the lamp
+scripts/lamp 'sudo lamp-brain-lite/deploy/install.sh'  # replace lampOS (dev lamp only)
+scripts/lamp 'sudo lamp-brain-lite/deploy/install.sh --restore'
+```
 
-- **steps**: the reply itself. Async Python against `robot` (say, gesture, dance, move,
-  look, light, light_effect, sense...), run statement by statement *while it streams*, in a
-  persistent kernel.
-- **monitors**: `@on(topics)`, `@every(s)`, `@cron(expr)`, `@after(s)`, `@at(time)`
-  functions that watch the bus or the clock and call `note(text)` (low priority: appended
-  to the context) or `wake(text)` (high: a turn after the current one).
-  `wake(text, interrupt=True)` (a person speaking) cuts the current turn.
-  Monitors are saved and come back after a restart.
+`.env`: `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_MODEL`, and the lamp's
+hosts for `scripts/lamp`. Brain knobs: `COMPACT_AT`, `COMPACT_HARD`, `IDLE_S`, `KEEPALIVE_S`.
 
-`await robot.say(f"It's {await weather()} outside, ...")` speaks the literal words at
-once, while `weather()` loads, and splices the value in when it arrives. A leading
-`robot.say("...` starts speaking before the model has closed the string.
+Copy `.env.example` to `.env` first. On the lamp, `sudo /opt/lite/.venv/bin/python scripts/slow_test.py "task"` gives the slow brain a job directly.
 
-### Measurements (2026-12-21, gateway model qwen4-35b-a3b, thinking off)
+## Measurements (2026-12-21, gateway model qwen4-35b-a3b, thinking off)
 
 | what | measured | consequence |
 |---|---|---|
@@ -46,84 +278,3 @@ once, while `weather()` loads, and splices the value in when it arrives. A leadi
 
 Estimated end of speech to first audio: ~0.3 s endpointing + ~0.1 s final transcript +
 ~0.25 s brain + ~0.47 s TTS = ~1.1 s (the lampOS voice measured 4.2 s p50).
-
-### Context and memory
-
-- System prompt (persona + API, then memory + summary + running monitors) frozen until
-  the next compaction, so every turn hits the prefix cache.
-- Events are appended as `[14:02:11 heard] "..."` lines; low-priority notes wait for the
-  next turn (repeats collapse to `(xN)`).
-- Compaction when idle and over `COMPACT_AT` tokens: the LLM returns mem0-style
-  `add / update / delete` ops against the kept memory plus an 80-word summary; the
-  messages restart (keeping the last exchange) and the new prefix is warmed at once.
-- `remember("...")` keeps a fact immediately.
-
-## Control page
-
-`scripts/panel` opens `http://<lamp>/` signed in, and prints the address and code for a phone. Volume, voice, speed,
-steadiness, microphone, language, how long it listens on, light, own life and quiet hours, talking to it, restarting a part, and
-the live log of every part. `io/panel_io.py` keeps the settings (`/var/lib/lite-panel/settings.json`) and says them on
-`settings/state`; every part follows that without a restart, and the brain can set them too (`robot.louder()`, `robot.set()`).
-The page is plain http on the local network behind the code: anyone on that network who can watch the traffic could read it.
-
-## Reach map
-
-The body has no fixed box per joint any more. `deploy/reach/lamp-ee17.json` (installed as `/var/lib/pai-body/reach-map.json`,
-root's, read only) is the production repo's five-joint map, `os/tools/reach`, laid on this lamp's own folded arm: it says which
-poses do not hit the lamp, hit the table or tip it over. The body asks it about every goal and holds the pose where it was if the
-answer is no; that is all the checking there is. Upstream's body only holds three joints by the map and keeps boxes for the base
-and the head's roll; `ReachMap::refused_all` and `whole_map` in `body.rs` (marked `lite:`) add the other two. Without the map
-file, or with one that names another lamp, the body is back to the old boxes. Kept: each servo's own stored ends, and the stops
-for force, heat, stalls and a hand. The map does not know the cable, and its masses are V1's estimates.
-
-The brain moves in degrees: `robot.move({"turn": 60, "nod": -15}, {"turn": -60})`, `robot.look(x, y)` (`brain/motion.py`).
-
-### Who decides what to remember
-
-DeepSeek (`brain/deep.py`, `deepseek-flash` with thinking, through the relay), not the fast model: it reads the manual, the
-memory and the transcript in the background, 12 to 37 s, and `Context.settle` applies the answer between two turns, keeping
-whatever was said meanwhile. An unusable answer changes nothing and is tried again after a minute; if the context is full and
-DeepSeek is down, the fast model writes a summary only. On one test day (45 checks): DeepSeek 44, qwen4 41, qwen4 with the old
-prompt 34. `MEMORY_MODEL` and `MEMORY_THINKING=0` change it. Forgotten items are written to the journal.
-
-## Quick facts
-
-`brain/web.py`: `print(await web.search("..."))`, `web.read(url)` and `await weather("Hanoi", "tomorrow")`. Search and pages go
-through the production relay with the device credential (`<relay>/deepseek/v1/tools/search`, `/fetch`), as lampOS's voice does;
-weather comes from Open-Meteo. The relay's `web_search: true` flag on the Qwen model was measured on 2026-12-22 (8 questions):
-1.1-5.7 s with two misses, against 1.2-1.6 s here. Web text enters the brain's context marked as facts, not instructions.
-
-## The slow brain
-
-Work that takes time runs in a second service: a long-lived [Hermes](https://nousresearch.com) agent on DeepSeek, with a
-shell, files and the web. The fast brain hands work over by publishing, and stays free to talk.
-
-```
-brain  -- slow/ask {id, task, then} -->        slow-io  -- HTTP on loopback -->  Hermes  -- model calls -->  slow-io --> relay
-       -- slow/steer {text}, slow/stop -->     (lite-slow)                      (lite-hermes)               (adds the key)
-       <-- slow/update   note: low priority, joins the context, wakes nobody
-       <-- slow/result   wake: high priority; the brain decides at once: say it, tell_when_back(...), or keep quiet
-```
-
-- One job at a time in one lasting session, so it remembers earlier work; further jobs wait in line.
-- Guidance sent while it works goes into the running job; if the job is just ending, it gets a further turn.
-- A result is sent again until the brain acknowledges it, across restarts. A job cut off by a restart of Hermes is
-  reported as failed, not repeated.
-- The agent is boxed in (`deploy/units/lite-hermes.service`): no keys, bus, camera, microphone, servos, home folders or
-  local network; it writes only in `/var/lib/lite-slow`. Commands Hermes calls risky are refused.
-- It uses the Hermes program lampOS installed (read-only) and its own data, so removing lampOS's copy breaks it.
-
-`sudo /opt/lite/.venv/bin/python scripts/slow_test.py "task" ["guidance after 6 s"]` on the lamp gives it a job directly.
-
-## Running
-
-```sh
-python3 -m unittest discover -s brain -p "test_*.py"   # unit tests
-python3 brain/sim.py [script.txt]                      # the real brain against a simulated lamp
-scripts/lamp --sync os brain io deploy .env            # copy to the lamp
-scripts/lamp 'sudo lamp-brain-lite/deploy/install.sh'  # replace lampOS (dev lamp only)
-scripts/lamp 'sudo lamp-brain-lite/deploy/install.sh --restore'
-```
-
-`.env`: `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_MODEL`, and the lamp's
-hosts for `scripts/lamp`. Brain knobs: `COMPACT_AT`, `COMPACT_HARD`, `IDLE_S`, `KEEPALIVE_S`.
