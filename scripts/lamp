@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Run a command on the lamp, or sync files to it, using the hosts in ../.env.
+#   scripts/lamp 'cmd'                 run a command
+#   scripts/lamp --sync <paths...>     rsync paths to ~/lamp-brain-lite/ on the lamp
+set -euo pipefail
+cd "$(dirname "$0")/.."
+set -a; . ./.env; set +a
+SSH="sshpass -p $LAMP_PASS ssh -q -o PubkeyAuthentication=no -o PreferredAuthentications=password -o StrictHostKeyChecking=accept-new ${JUMP_HOST:+-J $JUMP_HOST}"
+if [ "${1:-}" = "--sync" ]; then
+  shift
+  rsync -a --exclude target --exclude __pycache__ -e "$SSH" "$@" "$LAMP_USER@$LAMP_HOST:lamp-brain-lite/"
+else
+  $SSH "$LAMP_USER@$LAMP_HOST" "$@"
+fi

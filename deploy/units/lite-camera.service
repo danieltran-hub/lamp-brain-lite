@@ -1,0 +1,16 @@
+[Unit]
+Description=lite: camera-io (the eye: last seconds in memory, privacy slide)
+PartOf=lite.target
+After=lite-bus.service lite-controls.service
+Requires=lite-bus.service
+
+[Service]
+UMask=0007
+Environment=PAI_BUS_ROOT=/run/pai-bus
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/lite/.venv/bin/python /opt/lite/io/camera_io.py
+Restart=always
+RestartSec=3s
+
+[Install]
+WantedBy=lite.target

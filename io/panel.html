@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lamp</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23ffd02e'/></svg>">
+<style>
+:root{color-scheme:light dark;--sun:light-dark(#ffd02e,#f2c019);--on:#201c10;--bg:light-dark(#fff,#1c2422);--ink:light-dark(#201c10,#f3f1e6);--soft:light-dark(#eef3f1,#27312e);--teal:light-dark(#0b6b63,#6fd0c3);--hot:light-dark(#b3200f,#ff8a73);--line:light-dark(#8a9a94,#66756f);--dim:light-dark(#52605b,#a9b7b1)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;accent-color:var(--teal)}
+header{background:var(--sun);color:var(--on);padding:14px 20px;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;position:sticky;top:0;z-index:2}
+h1{font-size:22px;margin:0}header p{margin:0;flex:1 1 200px}
+h2{font-size:18px;margin:0 0 12px}
+main{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr)}
+#controls section{padding:20px;border-bottom:1px solid var(--soft)}
+label,.row{display:block;margin-bottom:14px}label>span,.row>span{display:flex;justify-content:space-between;gap:12px;margin-bottom:4px}
+output{font-variant-numeric:tabular-nums;font-weight:600}
+small{color:var(--dim);display:block;font-size:14px}
+input[type=range]{width:100%;height:32px;margin:0;display:block}
+select,input[type=text],button{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+select,input[type=text]{width:100%}
+button{cursor:pointer;background:var(--teal);color:var(--bg);border-color:transparent;font-weight:600}
+button.plain{background:transparent;color:var(--ink);border-color:var(--line);font-weight:400}
+header button{background:var(--on);color:#fff}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.check{display:flex;gap:12px;align-items:center;min-height:44px}.check input{width:22px;height:22px;flex:none;margin:0}.check span{display:block;margin:0}
+.pair{display:flex;gap:10px}.pair>*{flex:1}.pair>button{flex:none}
+#swatches{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#swatches button{width:44px;padding:0;border:2px solid var(--line);background:var(--c)}
+#swatches button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+#parts{list-style:none;margin:0;padding:0}#parts li{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--soft)}
+#parts b{flex:1;font-weight:500}#parts .bad{color:var(--hot);font-weight:600}
+#logs{background:var(--soft);display:flex;flex-direction:column;height:calc(100vh - var(--top,72px));position:sticky;top:var(--top,72px)}
+#bar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;align-items:center}#bar select{width:auto}#bar input{flex:1 1 130px;width:auto}
+#log{flex:1;overflow:auto;margin:0;padding:0 16px 16px;font:13px/1.55 ui-monospace,"SF Mono",Menlo,monospace}
+#log div{display:grid;grid-template-columns:70px 62px minmax(0,1fr);gap:8px;white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 0}
+#log i{font-style:normal;color:var(--dim)}#log .heard{font-weight:700;margin-top:8px}#log .bad{color:var(--hot)}
+#login{max-width:360px;margin:12vh auto;padding:20px}
+#toast{position:fixed;left:50%;translate:-50%;bottom:20px;background:var(--hot);color:var(--bg);padding:12px 18px;border-radius:8px;z-index:3;max-width:90vw}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#logs{position:static;height:80vh}#log div{grid-template-columns:70px minmax(0,1fr)}#log div i:nth-child(2){display:none}}
+</style></head><body>
+<form id="login" hidden><h1>Lamp</h1><p>Enter the lamp's code. Run <code>scripts/panel</code> in the project to open this page signed in.</p>
+<label><span>Code</span><input type="text" id="code" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><button>Sign in</button></form>
+<div id="app" hidden>
+<header><h1>Lamp</h1><p id="now" role="status"></p><button id="hush">Stop talking</button></header>
+<main><div id="controls">
+<section><h2>Sound</h2>
+<label><span>Volume <output id="volume_o"></output></span><input type="range" data-set="volume" min="0" max="100" step="1"></label>
+<label><span>Voice</span><select data-set="voice"></select></label>
+<label><span>Speed <output id="speed_o"></output></span><input type="range" data-set="speed" min="0.7" max="1.2" step="0.05"></label>
+<label><span>Steadiness <output id="stability_o"></output></span><input type="range" data-set="stability" min="0" max="1" step="0.05"><small>Low is more expressive, high is more even.</small></label>
+<button id="try">Hear it</button></section>
+<section><h2>Listening</h2>
+<label class="check"><input type="checkbox" data-set="mic"><span>Microphone on<small id="slide"></small></span></label>
+<label><span>Language it hears</span><select data-set="language"></select></label>
+<label><span>Keeps listening after it speaks <output id="follow_s_o"></output></span><input type="range" data-set="follow_s" min="0" max="20" step="1"><small>At 0 you need the wake word every time.</small></label></section>
+<section><h2>Talk to it from here</h2>
+<form id="talk"><label><span>Message</span><input type="text" id="text" maxlength="600" autocomplete="off"></label>
+<div class="pair"><button>Ask the lamp</button><button type="button" class="plain" id="exact">Say these exact words</button></div></form></section>
+<section><h2>Light</h2><div id="swatches"></div>
+<label><span>Brightness <output id="level_o"></output></span><input type="range" id="level" min="0" max="5" step="1"><small>At 0 the light is off. The lamp may change its light again by itself.</small></label></section>
+<section><h2>A life of its own</h2>
+<label class="check"><input type="checkbox" id="still"><span>Keep still<small>No moves or free moments of its own. It still answers.</small></span></label>
+<label><span>Liveliness</span><select data-set="liveliness"><option value="calm">Calm</option><option value="normal">Normal</option><option value="lively">Lively</option></select></label>
+<label><span>Speaks up unasked</span><select data-set="remarks_min" data-number><option value="0">Never</option><option value="180">At most every 3 hours</option><option value="60">At most once an hour</option><option value="15">At most every 15 minutes</option></select></label>
+<div class="pair"><label><span>Quiet from</span><select data-set="quiet_from" data-number class="hour"></select></label><label><span>Until</span><select data-set="quiet_to" data-number class="hour"></select></label></div></section>
+<section><h2>Parts</h2><ul id="parts"></ul></section>
+</div>
+<div id="logs"><div id="bar"><h2 style="margin:0">Log</h2>
+<select id="view" aria-label="Show"><option value="talk">Conversation</option><option value="all">Everything</option><option value="bad">Problems</option></select>
+<select id="part" aria-label="Part"><option value="">All parts</option></select>
+<input type="text" id="find" placeholder="Find" aria-label="Find in the log"><button class="plain" id="pause" aria-pressed="false">Pause</button></div>
+<div id="log" tabindex="0" aria-label="Log lines"></div></div></main></div>
+<div id="toast" role="alert" hidden></div>
+<script>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const SHOW={volume:v=>v+'%',speed:v=>(+v).toFixed(2)+'×',stability:v=>Math.round(v*100)+'%',follow_s:v=>v+' s'};
+const HEX={warm:'#ffb45a',white:'#fff',yellow:'#ffdc00',orange:'#ff6a14',red:'#f00',pink:'#ff3c8c',purple:'#961eff',blue:'#143cff',cyan:'#00dcff',green:'#14d028'};
+let light={on:true,colour:'warm',level:3},busy=new Map(),tt;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)};
+async function api(path,body){
+  let r;try{r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})}catch{throw Error('The lamp does not answer.')}
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401){signIn();throw Error('Sign in first.')}
+  if(!r.ok)throw Error(d.error||'That did not work.');return d}
+const send=(path,body)=>api(path,body).catch(e=>{toast(e.message);throw e});
+const quiet=p=>p.catch(()=>{});
+function signIn(){$('#app').hidden=true;$('#login').hidden=false;$('#code').focus()}
+$('#login').onsubmit=async e=>{e.preventDefault();try{await api('login',{code:$('#code').value});start()}catch(x){toast(x.message)}};
+
+const settle=(el,v)=>{ // leave a control alone while a person is using it
+  if(busy.get(el)>Date.now())return;
+  if(el.type==='checkbox')el.checked=!!v;else el.value=v;
+  if(el.tagName==='SELECT'&&el.value!==String(v)){el.add(new Option(v,v));el.value=v}
+  name(el)};
+const name=el=>{const o=$('#'+(el.dataset.set||el.id)+'_o');if(o)o.textContent=(SHOW[el.dataset.set]||(x=>x>0?x:'off'))(el.value)};
+const hold=el=>busy.set(el,Date.now()+2500);
+const timers={};
+$$('[data-set]').forEach(el=>{
+  const push=()=>{hold(el);const v=el.type==='checkbox'?el.checked:el.type==='range'||'number'in el.dataset?+el.value:el.value;return quiet(send('set',{[el.dataset.set]:v}))};
+  el.oninput=()=>{hold(el);name(el);clearTimeout(timers[el.dataset.set]);timers[el.dataset.set]=setTimeout(push,el.type==='range'?180:0)}});
+const lamp=()=>quiet(send('do',{what:'light',on:light.level>0,colour:light.colour,level:light.level||3}));
+const paint=()=>$$('#swatches button').forEach(b=>b.setAttribute('aria-pressed',light.on&&b.title===light.colour));
+$('#level').oninput=e=>{hold(e.target);name(e.target);light.level=+e.target.value;light.on=light.level>0;paint();clearTimeout(timers.l);timers.l=setTimeout(lamp,150)};
+$('#still').oninput=e=>{hold(e.target);quiet(send('do',{what:'still',on:e.target.checked}))};
+$('#hush').onclick=()=>quiet(send('do',{what:'hush'}));
+$('#try').onclick=()=>setTimeout(()=>quiet(send('do',{what:'say',text:'Hello. This is how I sound now.'})),400);
+$('#talk').onsubmit=e=>{e.preventDefault();talk('ask')};$('#exact').onclick=()=>talk('say');
+async function talk(what){const t=$('#text');if(!t.value.trim())return t.focus();try{await send('do',{what,text:t.value});t.value=''}catch{}}
+
+function show(s){
+  $$('[data-set]').forEach(el=>settle(el,s.settings[el.dataset.set]));
+  const L=s.life,V={resting:'Resting',listening:'Listening',thinking:'Thinking',speaking:'Speaking'}[s.voice.state]||'Voice is off';
+  $('#now').textContent=[V,'someone'in L?(L.someone?'someone is here':'nobody here'):'',L.mood,s.jobs.length?'slow brain: '+s.jobs[0].task.slice(0,60):''].filter(Boolean).join(' · ');
+  settle($('#still'),L.still);
+  $('#slide').textContent=s.slide?'The privacy slide on the lamp is closed, so it cannot hear or see.':'Off: it does not even hear its wake word.';
+  if('level'in s.light&&!(busy.get($('#level'))>Date.now())){light={on:s.light.on,colour:s.light.colour,level:s.light.on?s.light.level:0};settle($('#level'),light.level);paint()}
+  for(const[p,st]of Object.entries(s.parts)){const e=$('#p_'+p);if(e){e.textContent=st==='active'?'running':st;e.className=st==='active'?'':'bad'}}}
+let polling;
+async function poll(){clearTimeout(polling);if(!document.hidden)try{show(await api('state'))}catch(e){$('#now').textContent=e.message}if(!$('#app').hidden)polling=setTimeout(poll,1500)}
+document.onvisibilitychange=()=>{if(!document.hidden&&!$('#app').hidden)poll()};
+
+const lines=[],MOST=3000;let paused=false,es;
+const BAD=/traceback|exception|\berror\b|failed|refused/i,DULL=/^\d\d:\d\d:\d\d (turn|compacted|kernel|ready|note)\b/;
+const heard=l=>l.part==='voice'&&/ heard: /.test(l.text);
+const wanted=l=>{const v=$('#view').value,p=$('#part').value,f=$('#find').value.toLowerCase();
+  return(!p||l.part===p)&&(v==='all'||(v==='bad'?BAD.test(l.text):heard(l)||l.part==='brain'&&!DULL.test(l.text)))&&(!f||l.text.toLowerCase().includes(f))};
+function row(l){const d=document.createElement('div'),a=document.createElement('i'),b=document.createElement('i'),c=document.createElement('span');
+  a.textContent=new Date(l.t).toLocaleTimeString([],{hour12:false});b.textContent=l.part;c.textContent=l.text.replace(/^\d\d:\d\d:\d\d /,'');
+  d.className=heard(l)?'heard':BAD.test(l.text)?'bad':'';d.append(a,b,c);return d}
+function draw(){const g=$('#log'),r=lines.filter(wanted).slice(-1200).map(row);
+  g.replaceChildren(...(r.length?r:[document.createTextNode($('#view').value==='bad'?'No problems in the recent log.':'Nothing matches yet.')]));g.scrollTop=g.scrollHeight}
+function add(ls){lines.push(...ls);lines.splice(0,Math.max(0,lines.length-MOST));if(paused)return;
+  const g=$('#log'),low=g.scrollHeight-g.scrollTop-g.clientHeight<60,w=ls.filter(wanted);if(!w.length)return;
+  if(!g.firstElementChild)return draw();
+  g.append(...w.map(row));while(g.childElementCount>1200)g.firstChild.remove();if(low)g.scrollTop=g.scrollHeight}
+['#view','#part','#find'].forEach(s=>$(s).oninput=draw);
+$('#pause').onclick=e=>{paused=!paused;e.target.setAttribute('aria-pressed',paused);e.target.textContent=paused?'Resume':'Pause';if(!paused)draw()};
+function follow(){es?.close();es=new EventSource('/api/log');es.onopen=()=>{lines.length=0;$('#log').replaceChildren()};
+  es.onmessage=m=>add(JSON.parse(m.data))}
+
+async function start(){
+  const o=await api('options');
+  $('#login').hidden=true;$('#app').hidden=false;
+  const fill=(s,e)=>$(s).replaceChildren(...e.map(([v,t])=>new Option(t,v)));
+  fill('[data-set=voice]',Object.entries(o.voices).map(([n,d])=>[n,`${n}, ${d}`]));fill('[data-set=language]',Object.entries(o.languages));
+  $$('.hour').forEach(s=>s.replaceChildren(...Array.from({length:24},(_,h)=>new Option(String(h).padStart(2,'0')+':00',h))));
+  $('#part').replaceChildren(new Option('All parts',''),...o.parts.map(p=>new Option(p,p)));
+  $('#swatches').replaceChildren(...o.colours.map(c=>{const b=document.createElement('button');b.type='button';b.title=c;b.ariaLabel=c;b.style.setProperty('--c',HEX[c]);
+    b.onclick=()=>{hold($('#level'));light={on:true,colour:c,level:light.level||3};$('#level').value=light.level;name($('#level'));paint();lamp()};return b}));
+  $('#parts').replaceChildren(...o.parts.map(p=>{const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span'),r=document.createElement('button');
+    b.textContent=p;s.id='p_'+p;r.textContent='Restart';r.className='plain';r.ariaLabel='Restart '+p;
+    r.onclick=()=>{if(r.textContent==='Restart'){r.textContent='Sure?';setTimeout(()=>r.textContent='Restart',3000)}else{r.textContent='Restart';quiet(send('do',{what:'restart',part:p}))}};
+    li.append(b,s,r);return li}));
+  const size=()=>document.documentElement.style.setProperty('--top',$('header').offsetHeight+'px');size();new ResizeObserver(size).observe($('header'));
+  poll();follow()}
+(async()=>{const c=new URLSearchParams(location.hash.slice(1)).get('code');
+  if(c){history.replaceState(null,'','/');try{await api('login',{code:c})}catch(e){toast(e.message)}}
+  try{await start()}catch(e){if($('#login').hidden)toast(e.message)}})();
+}</script></body></html>

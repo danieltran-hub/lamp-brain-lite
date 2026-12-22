@@ -1,0 +1,245 @@
+"""Monitors: small programs the brain writes that watch the robot and raise events.
+
+In the brain's code (the same persistent namespace as its steps):
+
+    @on("controls/touch")                 # one or more bus topics
+    async def touched(m):                 # m.data is the payload, m.topic the topic
+        wake("someone touched my head")   # high priority: the brain takes a turn now
+
+    @every(60)                            # seconds
+    async def air():
+        t = latest("air/state")
+        if t and t["temperature_c"] > 30: note(f"warm in here: {t['temperature_c']}C")
+
+    @cron("30 7 * * 1-5")                 # min hour day month weekday (local time)
+    async def morning(): wake("weekday 7:30: time to greet")
+
+note(text) appends to the brain's context without waking it (low priority).
+wake(text) wakes the brain to decide the next step (high priority).
+A monitor defined again with the same name replaces the old one; stop("name") ends it.
+Sources are saved, so monitors come back after a restart or a compaction.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextvars
+import datetime as dt
+import json
+import os
+import re
+import time
+import traceback
+from dataclasses import dataclass, field
+from typing import Any, Callable
+
+
+CURRENT = contextvars.ContextVar("monitor", default="brain")
+
+
+@dataclass
+class Monitor:
+    name: str
+    kind: str  # on | every | cron
+    spec: Any
+    fn: Callable
+    source: str = ""
+    task: asyncio.Task | None = None
+    fired: int = 0
+    errors: int = 0
+    last_error: str = ""
+    started: float = field(default_factory=time.time)
+
+    def describe(self) -> str:
+        spec = (", ".join(self.spec) if self.kind == "on" else
+                time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(self.spec)) if self.kind == "at"
+                else self.spec)
+        err = f", {self.errors} errors (last: {self.last_error})" if self.errors else ""
+        return f"{self.name}: @{self.kind}({spec}) fired {self.fired}x{err}"
+
+
+def _cron_field(text: str, lo: int, hi: int) -> set[int]:
+    out: set[int] = set()
+    for part in text.split(","):
+        body, _, step = part.partition("/")
+        step_n = int(step) if step else 1
+        if body == "*":
+            a, b = lo, hi
+        elif "-" in body:
+            a, b = map(int, body.split("-"))
+        else:
+            a = b = int(body)
+        out.update(range(a, b + 1, step_n))
+    return out
+
+
+class Cron:
+    def __init__(self, expr: str):
+        f = expr.split()
+        if len(f) != 5:
+            raise ValueError("cron needs 5 fields: min hour day month weekday")
+        self.expr = expr
+        self.minute, self.hour = _cron_field(f[0], 0, 59), _cron_field(f[1], 0, 23)
+        self.day, self.month = _cron_field(f[2], 1, 31), _cron_field(f[3], 1, 12)
+        self.weekday = {d % 7 for d in _cron_field(f[4], 0, 7)}  # 0 and 7 are Sunday
+
+    def matches(self, t: dt.datetime) -> bool:
+        return (t.minute in self.minute and t.hour in self.hour and t.day in self.day
+                and t.month in self.month and (t.isoweekday() % 7) in self.weekday)
+
+    def next_after(self, t: dt.datetime) -> dt.datetime:
+        t = t.replace(second=0, microsecond=0) + dt.timedelta(minutes=1)
+        for _ in range(366 * 24 * 60):
+            if self.matches(t):
+                return t
+            t += dt.timedelta(minutes=1)
+        raise ValueError(f"cron {self.expr!r} never fires")
+
+
+class Monitors:
+    def __init__(self, bus, emit: Callable[[str, str, str], None], store: str):
+        self.bus = bus
+        self.emit = emit  # emit(priority, source, text)
+        self.store = store
+        self.all: dict[str, Monitor] = {}
+        self._defining_source: dict[str, str] = {}
+
+    # ---- the API the brain's code sees ------------------------------------
+    def api(self) -> dict:
+        return {"on": self.on, "every": self.every, "cron": self.cron, "after": self.after,
+                "at": self.at, "stop": self.stop,
+                "wake": lambda text, interrupt=False: self.emit("urgent" if interrupt else "high",
+                                                                CURRENT.get(), str(text)),
+                "note": lambda text: self.emit("low", CURRENT.get(), str(text)),
+                "latest": self.latest, "monitors": self.listing}
+
+    def latest(self, topic: str, max_age_s: float | None = None):
+        m = self.bus.latest(topic, None if max_age_s is None else int(max_age_s * 1000))
+        return m.data if m else None
+
+    def on(self, *topics: str):
+        return lambda fn: self._add(Monitor(fn.__name__, "on", list(topics), fn))
+
+    def every(self, seconds: float):
+        return lambda fn: self._add(Monitor(fn.__name__, "every", float(seconds), fn))
+
+    def cron(self, expr: str):
+        Cron(expr)  # validate now, so a bad expression fails in the brain's step
+        return lambda fn: self._add(Monitor(fn.__name__, "cron", expr, fn))
+
+    def after(self, seconds: float):
+        """One shot, `seconds` from now; then the monitor is gone."""
+        due = time.time() + float(seconds)
+        return lambda fn: self._add(Monitor(fn.__name__, "at", due, fn))
+
+    def at(self, when: str):
+        """One shot at a local time: "17:30" (today, or tomorrow if past) or
+        "2026-12-24 08:00"."""
+        now = dt.datetime.now()
+        if len(when) <= 5:
+            h, mi = map(int, when.split(":"))
+            t = now.replace(hour=h, minute=mi, second=0, microsecond=0)
+            if t <= now:
+                t += dt.timedelta(days=1)
+        else:
+            t = dt.datetime.fromisoformat(when)
+        return lambda fn: self._add(Monitor(fn.__name__, "at", t.timestamp(), fn))
+
+    def stop(self, name: str) -> bool:
+        m = self.all.pop(name, None)
+        if m and m.task:
+            m.task.cancel()
+        self._save()
+        return m is not None
+
+    def listing(self) -> list[dict]:
+        return [{"name": m.name, "kind": m.kind, "spec": m.spec, "fired": m.fired, "errors": m.errors,
+                 "last_error": m.last_error} for m in self.all.values()]
+
+    # ---- running -----------------------------------------------------------
+    def set_source(self, name: str, source: str) -> None:
+        """Called by the step runner after a def runs, with the def's source text."""
+        if name in self.all:
+            self.all[name].source = source
+            self._save()
+
+    def _add(self, m: Monitor) -> Callable:
+        old = self.all.pop(m.name, None)
+        if old and old.task:
+            old.task.cancel()
+        self.all[m.name] = m
+        m.task = asyncio.ensure_future(self._run(m))
+        return m.fn
+
+    async def _call(self, m: Monitor, *args) -> None:
+        CURRENT.set(m.name)
+        try:
+            m.fired += 1
+            await asyncio.wait_for(m.fn(*args), timeout=10)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            m.errors += 1
+            m.last_error = f"{type(e).__name__}: {e}"[:160]
+            if m.errors in (1, 10, 100):  # tell the brain, without flooding it
+                tb = traceback.format_exc(limit=1).strip().splitlines()[-1]
+                self.emit("low", "error", f"monitor {m.name} failed ({m.errors}x): {tb}")
+
+    async def _run(self, m: Monitor) -> None:
+        if m.kind == "on":
+            subs = [self.bus.subscribe(t) for t in m.spec]
+            try:
+                queue: asyncio.Queue = asyncio.Queue()
+
+                async def pump(s):
+                    async for msg in s:
+                        await queue.put(msg)
+                pumps = [asyncio.ensure_future(pump(s)) for s in subs]
+                try:
+                    while True:
+                        await self._call(m, await queue.get())
+                finally:
+                    for p in pumps:
+                        p.cancel()
+            finally:
+                for s in subs:
+                    s.close()
+        elif m.kind == "every":
+            while True:
+                await asyncio.sleep(max(0.05, m.spec))
+                await self._call(m)
+        elif m.kind == "at":
+            await asyncio.sleep(max(0.0, m.spec - time.time()))
+            await self._call(m)
+            if self.all.get(m.name) is m:
+                del self.all[m.name]
+                self._save()
+        elif m.kind == "cron":
+            c = Cron(m.spec)
+            while True:
+                now = dt.datetime.now()
+                await asyncio.sleep((c.next_after(now) - now).total_seconds())
+                await self._call(m)
+
+    # ---- persistence ---------------------------------------------------------
+    def _save(self) -> None:
+        data = {}
+        for n, m in self.all.items():
+            if not m.source:
+                continue
+            src = m.source
+            if m.kind == "at":  # a countdown is kept as the moment it is due
+                due = dt.datetime.fromtimestamp(m.spec).isoformat(sep=" ", timespec="seconds")
+                src = re.sub(r"^@(after|at)\(.*?\)\s*$", f'@at("{due}")', src, count=1, flags=re.M)
+            data[n] = src
+        tmp = self.store + ".new"
+        with open(tmp, "w") as f:
+            json.dump(data, f, indent=1)
+        os.replace(tmp, self.store)
+
+    def saved_sources(self) -> dict[str, str]:
+        try:
+            with open(self.store) as f:
+                return json.load(f)
+        except (FileNotFoundError, ValueError):
+            return {}

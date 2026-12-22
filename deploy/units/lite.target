@@ -1,0 +1,7 @@
+[Unit]
+Description=lamp-brain-lite: the lamp's basic components and the brain
+After=local-fs.target network-online.target sound.target
+Wants=network-online.target
+
+[Install]
+WantedBy=multi-user.target

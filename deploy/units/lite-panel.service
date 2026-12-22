@@ -1,0 +1,18 @@
+[Unit]
+Description=lite: panel-io (settings, and the control page on port 80)
+PartOf=lite.target
+After=lite-bus.service
+Requires=lite-bus.service
+
+[Service]
+UMask=0007
+StateDirectory=lite-panel
+StateDirectoryMode=0700
+Environment=PAI_BUS_ROOT=/run/pai-bus
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/lite/.venv/bin/python /opt/lite/io/panel_io.py
+Restart=always
+RestartSec=3s
+
+[Install]
+WantedBy=lite.target

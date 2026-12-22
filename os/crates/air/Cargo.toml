@@ -1,0 +1,23 @@
+[package]
+name = "pai-air"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+pai-ipc = { path = "../ipc" }
+serde_json.workspace = true
+pai-msgs = { path = "../msgs" }
+pai-bus = { path = "../bus" }
+
+# The sensor's reader (`src/main.rs`): one I2C adapter.
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "=1.1.5", features = ["fs"] }
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "pai-air"
+path = "src/main.rs"

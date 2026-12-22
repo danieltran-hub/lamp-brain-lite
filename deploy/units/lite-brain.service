@@ -1,0 +1,20 @@
+[Unit]
+Description=lite: the brain (one LLM, two tools: monitors and steps)
+PartOf=lite.target
+After=lite-bus.service
+Requires=lite-bus.service
+After=lite-voice.service lite-light.service lite-body.service
+
+[Service]
+UMask=0007
+Environment=PAI_BUS_ROOT=/run/pai-bus
+Environment=PYTHONUNBUFFERED=1
+Environment=BRAIN_ENV=/opt/lite/.env
+Environment=BRAIN_STATE=/var/lib/lite-brain
+StateDirectory=lite-brain
+ExecStart=/opt/lite/.venv/bin/python /opt/lite/brain/brain.py
+Restart=always
+RestartSec=3s
+
+[Install]
+WantedBy=lite.target

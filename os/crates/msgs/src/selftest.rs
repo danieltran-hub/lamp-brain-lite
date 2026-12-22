@@ -1,0 +1,338 @@
+//! The lamp's self-test (`pai-selftest`, `docs/selftest.md`): whether each
+//! part works, checked at the factory, at the first boot after setup and when
+//! asked, with one plain reason for each part.
+use crate::{Invalid, KeyValue};
+use pai_bus::{Declaration, Kind};
+use serde::{Deserialize, Serialize};
+
+/// What the check found for one part.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Verdict {
+    /// The part did what it was asked.
+    Pass,
+    /// This lamp has no such part, and is not meant to (a lamp without an
+    /// air sensor, say). Not a fault.
+    NotFitted,
+    /// The part could not be checked this time: its owner was not running,
+    /// or the check needs a person who was not there. Not a pass.
+    NotChecked,
+    /// The part is there and did not do what it was asked.
+    Fail,
+}
+
+impl Verdict {
+    /// The verdict as a person reads it.
+    pub fn words(self) -> &'static str {
+        match self {
+            Verdict::Pass => "pass",
+            Verdict::NotFitted => "not fitted",
+            Verdict::NotChecked => "not checked",
+            Verdict::Fail => "fail",
+        }
+    }
+}
+
+/// When the self-test ran.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Occasion {
+    /// On the bench, with a person who can touch the pads.
+    Factory,
+    /// The first boot after setup in a home.
+    FirstBoot,
+    /// Asked for, by a person or by a part.
+    OnDemand,
+}
+
+/// One part's result.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PartResult {
+    /// The part, as `diagnostics` names it where it has a name there:
+    /// `voice_mic`, `room_mic`, `speaker`, `servo_1` .. `servo_5`, `ring`,
+    /// `camera`, `touch`, `button`, `air`, `board`.
+    pub part: String,
+    pub verdict: Verdict,
+    /// Why, for a person, in one line. Empty only for a pass with nothing
+    /// to add.
+    pub reason: String,
+    /// A few readings that explain the verdict.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub values: Vec<KeyValue>,
+    /// How long the check took, in seconds.
+    pub took: f64,
+}
+
+impl PartResult {
+    pub fn new(part: &str, verdict: Verdict, reason: &str) -> Self {
+        Self {
+            part: part.to_owned(),
+            verdict,
+            reason: reason.to_owned(),
+            values: Vec::new(),
+            took: 0.0,
+        }
+    }
+
+    /// The same with one more reading beside it.
+    #[must_use]
+    pub fn with(mut self, key: &str, value: impl ToString) -> Self {
+        self.values.push(KeyValue {
+            key: key.to_owned(),
+            value: value.to_string(),
+        });
+        self
+    }
+
+    /// The one line a person reads: `ring  fail  red did not light`.
+    pub fn line(&self) -> String {
+        let verdict = self.verdict.words();
+        if self.reason.is_empty() {
+            format!("{:<10} {verdict}", self.part)
+        } else {
+            format!("{:<10} {verdict:<11} {}", self.part, self.reason)
+        }
+    }
+}
+
+/// One whole run (`robot/selftest`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SelfTest {
+    pub occasion: Occasion,
+    /// When it started, in seconds since the Unix epoch.
+    pub started: f64,
+    /// How long the whole run took, in seconds.
+    pub took: f64,
+    /// The worst verdict among the parts: `fail` if any part failed, then
+    /// `not_checked`, else `pass`. A part not fitted makes no run worse.
+    pub verdict: Verdict,
+    /// Every part checked, in the order they ran.
+    pub parts: Vec<PartResult>,
+    /// The self-test build that ran it (its program's folder under
+    /// `/opt/pai/selftest/`), so `pai-health` can tell a fail written by
+    /// an older rule from one this build would still give (#1399). Absent
+    /// from runs before it, and from a program run outside an install.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<String>,
+    /// The lamp that ran it: its host name as the kernel has it
+    /// (`/proc/sys/kernel/hostname`), `lamp-` and the last four of its serial
+    /// or Ethernet address, given by the image's hotspot script at the first
+    /// boot, and the name `pai-cloud`'s `info` answers as `hostname`. A test
+    /// station matches it to the lamp it identified (`pai-station`,
+    /// docs/production-testing.md). Absent from runs before it, and where the
+    /// name cannot be read or is not one lamp's own ([`SelfTest::is_own_name`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lamp: Option<String>,
+}
+
+impl SelfTest {
+    pub const TYPE: &str = "pai_msgs/SelfTest";
+    pub const VERSION: u32 = 1;
+    pub const TOPIC: &str = "robot/selftest";
+
+    /// The newest run replaces the one before. A run is rare and its result
+    /// holds until the next, so the topic promises no period.
+    pub fn declaration() -> Declaration {
+        Declaration::new(Self::TYPE, Self::VERSION, Kind::Latest)
+    }
+
+    /// Whether `name` can be a lamp's name in a report: 1 to 64 bytes of
+    /// ASCII letters, digits, `-`, `.` and `_`, as a host name is.
+    pub fn is_lamp_name(name: &str) -> bool {
+        !name.is_empty()
+            && name.len() <= 64
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_'))
+    }
+
+    /// Whether `name` is one lamp's own: a host name ending in `-` and a
+    /// suffix, as the image's first boot names a lamp, `<device type>-` and
+    /// the last four of its serial or Ethernet address. A name with no `-`,
+    /// such as the image's `autonomous` or a stock board's `orangepi`, and
+    /// one with nothing after its last `-` (`lamp-`, when no serial could be
+    /// read), are shared by every lamp that has them, so they name none
+    /// (El on #3073).
+    pub fn is_own_name(name: &str) -> bool {
+        Self::is_lamp_name(name)
+            && name
+                .rsplit_once('-')
+                .is_some_and(|(kind, suffix)| !kind.is_empty() && !suffix.is_empty())
+    }
+
+    /// The verdict a run of these parts has.
+    pub fn verdict_of(parts: &[PartResult]) -> Verdict {
+        parts
+            .iter()
+            .map(|p| p.verdict)
+            .filter(|v| *v != Verdict::NotFitted)
+            .max()
+            .unwrap_or(Verdict::Pass)
+    }
+
+    pub fn check(&self) -> Result<(), Invalid> {
+        if self.parts.is_empty() {
+            return Err(Invalid("no part was checked".into()));
+        }
+        for (name, value) in [("started", self.started), ("took", self.took)] {
+            if !(value.is_finite() && value >= 0.0) {
+                return Err(Invalid(format!("{name} is {value}: 0 or more")));
+            }
+        }
+        for p in &self.parts {
+            if p.part.is_empty() {
+                return Err(Invalid("a part has no name".into()));
+            }
+            if !(p.took.is_finite() && p.took >= 0.0) {
+                return Err(Invalid(format!("{} took {}: 0 or more", p.part, p.took)));
+            }
+            if p.verdict != Verdict::Pass && p.reason.is_empty() {
+                return Err(Invalid(format!("{} gives no reason", p.part)));
+            }
+        }
+        if self.verdict != Self::verdict_of(&self.parts) {
+            return Err(Invalid("verdict is not the worst of the parts".into()));
+        }
+        if let Some(build) = &self.build
+            && (build.is_empty() || build.len() > 128 || build.chars().any(char::is_control))
+        {
+            return Err(Invalid(
+                "build is not a plain name of 1 to 128 bytes".into(),
+            ));
+        }
+        if let Some(lamp) = &self.lamp
+            && !Self::is_lamp_name(lamp)
+        {
+            return Err(Invalid("lamp is not a host name of 1 to 64 bytes".into()));
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn run(parts: Vec<PartResult>) -> SelfTest {
+        SelfTest {
+            occasion: Occasion::Factory,
+            started: 1_760_520_000.0,
+            took: 95.5,
+            verdict: SelfTest::verdict_of(&parts),
+            parts,
+            build: None,
+            lamp: None,
+        }
+    }
+
+    #[test]
+    fn a_run_is_its_parts_and_the_worst_of_them() {
+        let test = run(vec![
+            PartResult::new("camera", Verdict::Pass, "").with("frame", "640x480"),
+            PartResult::new("air", Verdict::NotFitted, "no SEN63C on the I2C bus"),
+            PartResult::new("touch", Verdict::NotChecked, "no person to swipe"),
+        ]);
+        assert_eq!(test.verdict, Verdict::NotChecked);
+        assert_eq!(test.check(), Ok(()));
+        let text = serde_json::to_string(&test).unwrap();
+        assert!(text.contains("\"verdict\":\"not_fitted\""), "{text}");
+        assert!(text.contains("\"occasion\":\"factory\""), "{text}");
+        assert_eq!(serde_json::from_str::<SelfTest>(&text).unwrap(), test);
+        assert_eq!(SelfTest::declaration().kind, Kind::Latest);
+    }
+
+    #[test]
+    fn a_fault_outweighs_everything_and_not_fitted_nothing() {
+        let fail = PartResult::new("ring", Verdict::Fail, "red did not light");
+        let absent = PartResult::new("air", Verdict::NotFitted, "no sensor");
+        assert_eq!(
+            SelfTest::verdict_of(std::slice::from_ref(&absent)),
+            Verdict::Pass
+        );
+        assert_eq!(SelfTest::verdict_of(&[absent, fail]), Verdict::Fail);
+        assert_eq!(SelfTest::verdict_of(&[]), Verdict::Pass);
+    }
+
+    #[test]
+    fn a_run_that_says_less_than_it_must_is_refused() {
+        let mut test = run(vec![PartResult::new(
+            "ring",
+            Verdict::Fail,
+            "red did not light",
+        )]);
+        test.verdict = Verdict::Pass;
+        assert!(test.check().unwrap_err().0.contains("worst"));
+        let silent = run(vec![PartResult::new("ring", Verdict::Fail, "")]);
+        assert!(silent.check().unwrap_err().0.contains("no reason"));
+        assert!(run(Vec::new()).check().is_err());
+    }
+
+    #[test]
+    fn one_line_per_part() {
+        assert_eq!(
+            PartResult::new("ring", Verdict::Fail, "red did not light").line(),
+            "ring       fail        red did not light"
+        );
+        assert_eq!(
+            PartResult::new("camera", Verdict::Pass, "").line(),
+            "camera     pass"
+        );
+    }
+
+    /// #1399's `build` is a plain name: an empty one, one over 128 bytes and
+    /// one with a control character are refused; a sha256 folder is taken,
+    /// and none at all is fine (the reviewer on #1426).
+    #[test]
+    fn a_runs_build_is_a_plain_name_or_none() {
+        let mut test = run(vec![PartResult::new("ring", Verdict::Pass, "")]);
+        assert_eq!(test.check(), Ok(()));
+        test.build = Some("0e8211e769ed".repeat(5) + "abcd");
+        assert_eq!(test.build.as_ref().unwrap().len(), 64);
+        assert_eq!(test.check(), Ok(()));
+        for refused in [String::new(), "a".repeat(129), "bad\nname".to_owned()] {
+            test.build = Some(refused.clone());
+            assert!(test.check().is_err(), "{refused:?}");
+        }
+    }
+
+    /// A run names its lamp by its host name. A run written before it did
+    /// still reads, with no lamp; a name that is not a host name is refused.
+    #[test]
+    fn a_run_names_its_lamp_or_is_from_before_it_did() {
+        let mut test = run(vec![PartResult::new("ring", Verdict::Pass, "")]);
+        let older = serde_json::to_string(&test).unwrap();
+        assert!(!older.contains("\"lamp\""), "{older}");
+        assert_eq!(serde_json::from_str::<SelfTest>(&older).unwrap().lamp, None);
+        test.lamp = Some("lamp-4ace".into());
+        assert_eq!(test.check(), Ok(()));
+        let text = serde_json::to_string(&test).unwrap();
+        assert!(text.contains("\"lamp\":\"lamp-4ace\""), "{text}");
+        assert_eq!(serde_json::from_str::<SelfTest>(&text).unwrap(), test);
+        let long = "a".repeat(65);
+        for refused in ["", "lamp 4ace", "lamp-4ace\n", "lämp", long.as_str()] {
+            test.lamp = Some(refused.to_owned());
+            assert!(test.check().is_err(), "{refused:?}");
+            assert!(!SelfTest::is_lamp_name(refused), "{refused:?}");
+        }
+        assert!(SelfTest::is_lamp_name(&"a".repeat(64)));
+    }
+
+    /// A shared host name is no lamp's own (El on #3073).
+    #[test]
+    fn only_a_name_with_its_suffix_is_one_lamps_own() {
+        for own in ["lamp-4ace", "lamp-75c9", "reachy-mini-a1b2"] {
+            assert!(SelfTest::is_own_name(own), "{own}");
+        }
+        for shared in [
+            "autonomous",
+            "orangepi",
+            "localhost",
+            "lamp-",
+            "-4ace",
+            "lamp 4ace",
+            "",
+        ] {
+            assert!(!SelfTest::is_own_name(shared), "{shared:?}");
+        }
+    }
+}

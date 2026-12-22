@@ -1,0 +1,25 @@
+# The slow brain's Hermes. The model is reached through slow-io, which holds the key.
+updates:
+  check: false
+plugins:
+  auto_update_check_hours: 0
+lsp:
+  enabled: false
+model:
+  provider: "custom:lamp"
+  default: "deepseek-flash"
+providers:
+  lamp:
+    name: "lamp"
+    base_url: "http://127.0.0.1:7743/v1"
+    key_env: "SLOW_LLM_KEY"
+    api_mode: "chat_completions"
+    default_model: "deepseek-flash"
+approvals:
+  mode: "manual"
+terminal:
+  backend: "local"
+  cwd: "/var/lib/lite-slow/work"
+web:
+  keyless_fallback: true
+  keyless_rescue: true

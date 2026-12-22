@@ -1,0 +1,41 @@
+[Unit]
+Description=lite: the slow brain (Hermes agent on DeepSeek)
+PartOf=lite.target
+After=network-online.target lite-slow.service
+Wants=lite-slow.service
+
+# It runs shell commands and reads the web. So: its own home, no camera, microphone, servos or bus, none of the
+# lamp's keys (the model goes through slow-io), nothing of lampOS but Hermes's program itself, and no machines on the local network.
+[Service]
+User=lampos
+Group=lampos
+Environment=HOME=/var/lib/lampos-hermes HERMES_HOME=/var/lib/lampos-hermes/.hermes API_SERVER_HOST=127.0.0.1 API_SERVER_PORT=8643
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/var/lib/lite-slow-io/hermes.env
+WorkingDirectory=/var/lib/lite-slow/work
+ExecStart=/var/lib/lampos-hermes/.hermes/hermes-agent/.hermes/bin/hermes gateway run --external-supervisor
+TemporaryFileSystem=/var/lib:ro
+# Hermes finds its packages beside its home, so its own fresh home is shown at the path it was installed under,
+# with only the program itself from lampOS's copy, read-only. lampOS's Hermes data is never seen or changed.
+BindPaths=/var/lib/lite-slow /var/lib/lite-slow:/var/lib/lampos-hermes
+BindReadOnlyPaths=/var/lib/lampos-hermes/.hermes/hermes-agent /var/lib/lampos-hermes/.hermes/tools
+ProtectSystem=strict
+InaccessiblePaths=-/home -/root -/etc/pai -/etc/lampOS -/opt/lite/.env -/run/pai-bus -/run/pai-body -/run/docker.sock
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+IPAddressAllow=localhost
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16 172.168.20.0/23
+SuccessExitStatus=1
+Restart=always
+RestartSec=10s
+Nice=10
+CPUWeight=20
+MemoryMax=1500M
+TasksMax=256
+
+[Install]
+WantedBy=lite.target

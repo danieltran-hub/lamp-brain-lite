@@ -1,0 +1,19 @@
+[Unit]
+Description=lite: wake word (reads mic2/audio from voice-io)
+PartOf=lite.target
+After=lite-bus.service
+Requires=lite-bus.service
+After=lite-voice.service
+
+[Service]
+User=lampos
+Group=lampos
+SupplementaryGroups=dialout audio i2c
+UMask=0007
+Nice=5
+ExecStart=/opt/lite/bin/pai-name --models /opt/lite/models/name --microphone mic2 --least 0.9 --step-ms 10 --near 0.5 --bus-root /run/pai-bus
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=lite.target

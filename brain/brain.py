@@ -1,0 +1,346 @@
+"""lamp-brain-lite: one low-latency LLM brain on top of the lamp's basic components.
+
+    events (monitors) --low--> pending lines ------------------\
+                      --high-> turn: context + pending + event --> LLM streams Python
+                                                                    -> StepRunner runs it as it streams
+A high event during a turn steers: the turn is cut where it is (what was written so far
+stays in the context, marked), actions in flight stop, and a new turn starts.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import re
+import signal
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from bus import Bus  # noqa: E402
+from context import Context, Memory  # noqa: E402
+from defaults import DEFAULT_MONITORS  # noqa: E402
+from deep import Deep  # noqa: E402
+from llm import LLM, load_env  # noqa: E402
+from monitors import Monitors  # noqa: E402
+from prompt import PERSONA_AND_API  # noqa: E402
+from robot import Robot  # noqa: E402
+from slow import SlowBrain  # noqa: E402
+from steps import StepRunner  # noqa: E402
+from web import Web  # noqa: E402
+
+HERE = Path(__file__).parent
+
+
+def log(*a) -> None:
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+class Brain:
+    def __init__(self, env: dict):
+        self.env = env
+        self.state = Path(env.get("BRAIN_STATE", HERE.parent / "state"))
+        self.state.mkdir(parents=True, exist_ok=True)
+        self.bus = Bus("brain")
+        self.llm = LLM.from_env(env)
+        self.deep = Deep()  # decides what to remember; the fast model only answers
+        self.digesting: asyncio.Task | None = None
+        self.digest_after = 0.0
+        self.events: asyncio.Queue = asyncio.Queue()
+        self.robot = Robot(self.bus, self.emit)
+        self.monitors = Monitors(self.bus, self.emit, str(self.state / "monitors.json"))
+        self.memory = Memory(str(self.state / "memory.json"))
+        self.ctx = Context(PERSONA_AND_API, self.memory,
+                           compact_at=int(env.get("COMPACT_AT", 6000)),
+                           hard_limit=int(env.get("COMPACT_HARD", 14000)))
+        self.helpers: dict[str, str] = {}  # def name -> source, for the kernel summary
+        self.kept_file = self.state / "kept.json"  # things to tell once someone is there
+        self.kept: list[str] = json.loads(self.kept_file.read_text()) if self.kept_file.exists() else []
+        self.ns: dict = {"robot": self.robot, "slow": SlowBrain(self.bus, self.emit),
+                         "tell_when_back": self.tell_when_back, "asyncio": asyncio, "remember": self.memory.remember,
+                         "__name__": "kernel"}
+        self.web = Web()
+        self.ns |= {"web": self.web, "weather": self.web.weather}
+        self.ns.update(self.monitors.api())
+        self.pending: list[str] = []
+        self.turn: asyncio.Task | None = None
+        self.runner: StepRunner | None = None
+        self.error_streak = 0
+        self.look_streak = 0
+        self.images: tuple[float, list[dict]] = (0.0, [])  # shown once, never kept in the context
+        self.lately: list[str] = []  # what it did of its own accord
+        self.last_event = time.monotonic()
+        self.turns_log = open(self.state / "turns.jsonl", "a")
+
+    # ---- events -----------------------------------------------------------------
+    def emit(self, priority: str, source: str, text: str) -> None:
+        self.events.put_nowait((priority, source, text, time.time(), time.monotonic()))
+
+    def _line(self, src: str, text: str, at: float) -> str:
+        return f"[{time.strftime('%H:%M:%S', time.localtime(at))} {src}] {text}"
+
+    def _add_pending(self, line: str) -> None:
+        body = line.split("] ", 1)[-1]
+        if self.pending and self.pending[-1].split("] ", 1)[-1].split(" (x")[0] == body:
+            n = int(self.pending[-1].rsplit("(x", 1)[1][:-1]) + 1 if "(x" in self.pending[-1] else 2
+            self.pending[-1] = f"{self.pending[-1].split(' (x')[0]} (x{n})"
+            return
+        self.pending.append(line)
+        if len(self.pending) > 40:
+            self.pending = [f"[...] ({len(self.pending) - 30} older notes dropped)"] + self.pending[-30:]
+
+    async def event_loop(self) -> None:
+        """low: kept for the next turn. high: a turn as soon as the current one has
+        finished writing and acting. urgent (a person speaking): cut the current turn."""
+        waiting: list[tuple[str, float, str]] = []
+        while True:
+            try:
+                timeout = 0.05 if waiting else None
+                ev = await asyncio.wait_for(self.events.get(), timeout)
+            except asyncio.TimeoutError:
+                ev = None
+            if ev:
+                prio, src, text, at, mono = ev
+                if src != "moment":
+                    self.last_event = time.monotonic()  # its own time counts as idle: compaction may run
+                if prio == "high" and time.monotonic() - self.robot.said_by.get(src, -1e9) < 3:
+                    prio = "low"  # the monitor said it itself: a turn would say it twice
+                line = self._line(src, text, at)
+                if prio == "low":
+                    self._add_pending(line)
+                    log("note", line)
+                    continue
+                log("WAKE" if prio == "high" else "URGENT", line)
+                if src in ("heard", "touched"):
+                    self.robot.asked_at = time.monotonic()
+                if src == "moment" and (waiting or self.acting()):
+                    continue  # busy: not a free moment after all
+                waiting.append((line, mono, src))
+                if prio == "urgent" or (self.robot.unprompted and src not in ("moment", "result")):
+                    await self.steer()
+            if waiting and not self.acting():
+                highs, waiting = waiting, []
+                self.turn = asyncio.ensure_future(self.take_turn([h[0] for h in highs], highs[0][1],
+                                                                  {h[2] for h in highs}))
+
+    def acting(self) -> bool:
+        return bool((self.turn and not self.turn.done()) or (self.runner and self.runner.busy))
+
+    async def steer(self) -> None:
+        """Cut the running turn and its actions, keeping what was written so far."""
+        if self.turn and not self.turn.done():
+            self.turn.cancel()
+            try:
+                await self.turn
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                pass
+        if self.runner:
+            self.runner.cancel()
+            self.robot.hush()
+
+    # ---- a turn -----------------------------------------------------------------------
+    async def take_turn(self, highs: list[str], woke_at: float, sources: set[str] = frozenset()) -> None:
+        robot = self.robot
+        robot.unprompted = sources == {"moment"} or (sources == {"result"} and robot.unprompted)
+        if sources == {"moment"}:
+            highs = highs + [f"(your own time: do one small thing you have not just done, or `pass`. "
+                             f"You may speak: {'yes, one short line' if robot.may_speak() else 'no'}. "
+                             f"Lately you did: {'; '.join(self.lately) or 'nothing'})"]
+        if sources == {"moment"}:  # its eyes are open in its own time
+            await robot.see(3, 4)
+            pics, robot.frames = [f for f in robot.frames if f.get("jpeg")], []
+            if pics:
+                self.images = (time.monotonic(), pics)
+                highs = highs + ["(what your camera saw in the last 3 s, oldest first)"]
+        said = self.robot.said[:]
+        self.robot.said.clear()
+        interrupted = [s for s in said if s.endswith("(interrupted)")]
+        lines = self.pending + [f"[you were cut off while saying {s}]" for s in interrupted] + highs
+        notes, self.pending = self.pending, []
+        self.ctx.add_user("\n".join(lines))
+        runner = self.runner = StepRunner(self.ns, self.robot, on_source=self._on_source)
+        first_say: list[float] = []
+        out = ""
+        t0 = time.monotonic()
+        metrics = {"event_to_llm_ms": round((t0 - woke_at) * 1000), "tokens_in": self.ctx.tokens()}
+        try:
+            async for tok in self.llm.stream(self.ctx.system, self.with_images(), max_tokens=700,
+                                             stop=["\n```"]):
+                out += tok
+                runner.feed(tok)
+                if runner.closed:  # prose after the code: not wanted, not waited for
+                    break
+                if not first_say and (runner.live or runner.busy):
+                    first_say.append(time.monotonic())
+            runner.finish()
+            self.ctx.add_assistant(runner.code.strip())
+        except asyncio.CancelledError:
+            runner.cancel()
+            self.ctx.add_assistant(runner.code.strip() + "\n# (cut off here: a person spoke)")
+            raise
+        except Exception as e:  # noqa: BLE001 - the LLM failed: say so, in character
+            log("LLM failed:", e)
+            runner.cancel()
+            self.ctx.add_assistant(out.strip() + f"\n# (LLM error: {e})")
+            await self.robot.say("Hmm, my head is a bit foggy. Say that again?")
+            return
+        finally:
+            metrics |= {"ttft_ms": round(self.llm.last_ttft_ms or -1),
+                        "first_action_ms": round((first_say[0] - woke_at) * 1000) if first_say else None,
+                        "llm_ms": round((time.monotonic() - t0) * 1000), "out_chars": len(out),
+                        "at": time.strftime("%Y-%m-%d %H:%M:%S"), "event": highs[-1][:160]}
+            self.turns_log.write(json.dumps(metrics) + "\n")
+            self.turns_log.flush()
+            log("turn", metrics)
+            log("code\n" + out.strip())
+        await runner.wait()
+        if "heard" in sources and runner.code.strip() in ("pass", ""):
+            self.bus.publish("voice/passed", {}, kind="event")
+        if sources == {"moment"} and runner.code.strip() in ("pass", "") and len(self.ctx.messages) > 1:
+            del self.ctx.messages[-2:]  # nothing happened: leave no trace (the cached prefix is kept)
+            self.pending = notes + self.pending
+        if sources == {"moment"} and (did := re.findall(r"robot\.(\w+\([^)\n]*\))", runner.code)):
+            self.lately = (self.lately + [f"{time.strftime('%H:%M')} {' '.join(did)[:90]}"])[-6:]
+        # Like a tool result: what it printed and what failed come back as one event.
+        parts = (["printed:\n" + "\n".join(runner.printed)[:3000]] if runner.printed else []) + \
+                (["error: " + "; ".join(runner.errors)[:500]] if runner.errors else [])
+        if robot.frames:
+            seen, robot.frames = robot.frames, []
+            pics = [f for f in seen if f.get("jpeg")]
+            if pics:
+                self.images = (time.monotonic(), pics)
+                parts.append(f"you looked: {len(pics)} pictures, oldest first, from {pics[0]['ago_s']} s ago to "
+                             f"{pics[-1]['ago_s']} s ago (shown this once)")
+            else:
+                parts.append(f"you could not look: {seen[0].get('why')}")
+        if parts:
+            self.look_streak += 1
+            self.emit("high" if self.look_streak <= 10 else "low", "result", "\n".join(parts))
+        else:
+            self.look_streak = 0
+            robot.unprompted = False
+
+    def with_images(self) -> list[dict]:
+        """The messages, with fresh pictures on the last one for this request only: kept, six
+        pictures would cost 500+ tokens in every later turn. Separate pictures in time order
+        read better than one tiled picture (30/30 against 27/30)."""
+        at, pics = self.images
+        self.images = (0.0, [])
+        msgs = self.ctx.messages
+        if not pics or time.monotonic() - at > 15:
+            return msgs
+        content = [{"type": "text", "text": msgs[-1]["content"]}]
+        content += [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": p["jpeg"]}}
+                    for p in pics]
+        return msgs[:-1] + [{"role": "user", "content": content}]
+
+    def _on_source(self, name: str, source: str) -> None:
+        if name in self.monitors.all:
+            self.monitors.set_source(name, source)
+        else:
+            self.helpers[name] = source
+
+    def tell_when_back(self, text: str) -> str:
+        """Keep something to say until someone is at the lamp; survives restarts."""
+        self.kept.append(f"{time.strftime('%H:%M')}: {text}")
+        self.kept_file.write_text(json.dumps(self.kept, ensure_ascii=False))
+        return "kept"
+
+    def tell_kept(self) -> None:
+        voice = self.robot.sense("voice/state") or {}
+        if (self.kept and self.robot.someone_here() and not self.acting()
+                and voice.get("state", "resting") == "resting"):
+            text, self.kept = "\n".join(self.kept), []
+            self.kept_file.write_text("[]")
+            self.emit("high", "kept", f"someone is here now; you kept this to tell them:\n{text}")
+
+    # ---- background work ---------------------------------------------------------------
+    def idle(self) -> bool:
+        voice = self.robot.sense("voice/state") or {}
+        return (not self.acting() and not self.robot.speaking
+                and voice.get("state", "resting") == "resting"
+                and time.monotonic() - self.last_event > float(self.env.get("IDLE_S", 20)))
+
+    def kernel_state(self) -> str:
+        mons = [f"{m.describe()}\n{m.source}" for m in self.monitors.all.values()]
+        helpers = [s for n, s in self.helpers.items() if n not in self.monitors.all]
+        return "\n\n".join(["## monitors"] + mons + (["## helpers"] + helpers if helpers else []))
+
+    async def housekeeping(self) -> None:
+        keepalive = float(self.env.get("KEEPALIVE_S", 120))  # the gateway kept idle sockets 4+ min
+        last_warm = time.monotonic()
+        while True:
+            await asyncio.sleep(2)
+            try:
+                self.tell_kept()
+                if self.digesting and self.digesting.done():
+                    if self.turn and not self.turn.done():
+                        continue  # between turns only
+                    done, self.digesting = self.digesting, None
+                    info = self.ctx.settle(done.result(), self.kernel_state())
+                    log("compacted", self.deep.last, info)
+                    await self.llm.warm(self.ctx.system, self.ctx.messages)
+                    last_warm = time.monotonic()
+                elif (not self.digesting and time.monotonic() > self.digest_after
+                      and self.ctx.needs_compaction(self.idle())):
+                    self.digest_after = time.monotonic() + 60  # if it fails: again in a minute
+                    self.digesting = asyncio.ensure_future(self.digest())
+                elif self.idle() and time.monotonic() - last_warm > keepalive:
+                    await self.llm.warm(self.ctx.system, self.ctx.messages)  # keep TLS + cache warm
+                    last_warm = time.monotonic()
+            except Exception as e:  # noqa: BLE001
+                log("housekeeping failed:", e)
+
+    async def digest(self) -> dict:
+        try:
+            return await self.ctx.digest(self.deep)
+        except Exception as e:  # noqa: BLE001
+            if self.ctx.tokens() < self.ctx.hard_limit:
+                raise
+            log("DeepSeek failed, the context is full: the fast model writes a summary only:", type(e).__name__, e)
+            return await self.ctx.digest(self.llm) | {"ops": []}
+
+    async def load_kernel(self) -> None:
+        """Bring back saved monitors (or the defaults on a first start)."""
+        sources = self.monitors.saved_sources()
+        # A default is offered once: one the brain stopped stays stopped, a new one is added.
+        offered_file = self.state / "defaults_offered.json"
+        offered = json.loads(offered_file.read_text()) if offered_file.exists() else []
+        sources |= {n: s for n, s in DEFAULT_MONITORS.items() if n not in offered and n not in sources}
+        for name, src in sources.items():
+            r = StepRunner(self.ns, self.robot, on_source=self._on_source)
+            r.feed(src + "\n")
+            r.finish()
+            await r.wait()
+            if r.errors:
+                log(f"monitor {name} did not load: {r.errors}")
+        offered_file.write_text(json.dumps(sorted(set(offered) | set(DEFAULT_MONITORS))))
+        self.ctx.kernel_state = self.kernel_state()
+        self.ctx.system = self.ctx._system()
+        log("kernel:", ", ".join(self.monitors.all))
+
+    async def run(self) -> None:
+        await self.load_kernel()
+        await self.llm.warm(self.ctx.system, self.ctx.messages)
+        log(f"ready: {self.ctx.tokens()} tokens of context, ttft {self.llm.last_ttft_ms:.0f} ms")
+        await asyncio.gather(self.event_loop(), self.housekeeping())
+
+
+async def main() -> None:
+    env = load_env(os.environ.get("BRAIN_ENV", str(HERE.parent / ".env"))) | dict(os.environ)
+    brain = Brain(env)
+    loop = asyncio.get_running_loop()
+    stop = asyncio.Event()
+    for s in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(s, stop.set)
+    task = asyncio.ensure_future(brain.run())
+    await stop.wait()
+    task.cancel()
+    brain.bus.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -1,0 +1,39 @@
+# lamp-brain-lite: the basic lampOS components, copied from
+# autonomous-ai/physical-ai os/ (commit in UPSTREAM). The brain lives outside
+# this workspace (../brain) and talks to these parts over the bus.
+[workspace]
+members = [
+  # bus and shared types
+  "crates/pai-env", "crates/turn-owner", "crates/local-time", "crates/robot-file",
+  "crates/bus", "crates/msgs", "crates/ipc",
+  # move
+  "crates/lean", "crates/keeper", "crates/body",
+  # senses: touch/button, wake word, room sound, air
+  "crates/controls", "crates/name", "crates/ears", "crates/air",
+  # light, audio I/O, end of turn
+  "crates/ring", "crates/audio", "crates/turn-end-wire", "crates/turn-end",
+]
+resolver = "3"
+exclude = ["third_party/sonora"]
+
+[patch.crates-io]
+sonora = { path = "third_party/sonora" }
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.91"
+version = "0.1.0"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = { version = "0.10", features = ["asm"] }
+hound = "3.5"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(lamp_memory_probe)"] }
+
+[workspace.lints.clippy]
+all = "warn"

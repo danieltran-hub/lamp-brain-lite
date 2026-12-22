@@ -1,0 +1,16 @@
+[Unit]
+Description=lite: light-io (the LED ring)
+PartOf=lite.target
+After=lite-bus.service
+Requires=lite-bus.service
+
+[Service]
+UMask=0007
+Environment=PAI_BUS_ROOT=/run/pai-bus
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/lite/.venv/bin/python /opt/lite/io/light_io.py
+Restart=always
+RestartSec=3s
+
+[Install]
+WantedBy=lite.target

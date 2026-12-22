@@ -1,0 +1,17 @@
+[Unit]
+Description=lite: air sensor
+PartOf=lite.target
+After=lite-bus.service
+Requires=lite-bus.service
+
+[Service]
+User=lampos
+Group=lampos
+SupplementaryGroups=dialout audio i2c
+UMask=0007
+ExecStart=/opt/lite/bin/pai-air --bus-number 0 --bus-root /run/pai-bus
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=lite.target

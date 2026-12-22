@@ -1,0 +1,30 @@
+[package]
+name = "pai-ears"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+pai-env = { path = "../pai-env" }
+pai-ipc = { path = "../ipc" }
+serde_json.workspace = true
+hound.workspace = true
+pai-msgs = { path = "../msgs" }
+pai-bus = { path = "../bus" }
+# The optional room sound classes (`src/classes.rs`, #1669), pinned as in
+# pai-turn-end and pai-same-voice.
+tract-onnx = { version = "=0.23.8", default-features = false }
+rustfft = "=6.4.1"
+sha2.workspace = true
+
+# The room microphone's reader (`src/main.rs`).
+[target.'cfg(target_os = "linux")'.dependencies]
+alsa = "=0.12.1"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "pai-ears"
+path = "src/main.rs"

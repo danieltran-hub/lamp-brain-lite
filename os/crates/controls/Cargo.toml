@@ -1,0 +1,33 @@
+[package]
+name = "pai-controls"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+pai-env = { path = "../pai-env" }
+serde.workspace = true
+serde_json.workspace = true
+pai-msgs = { path = "../msgs" }
+pai-bus = { path = "../bus" }
+pai-ipc = { path = "../ipc" }
+signal-hook = { version = "=0.4.4", default-features = false }
+rustix = { version = "=1.1.5", features = ["fs", "process", "time"] }
+
+# The board's reader (`src/pins.rs`): the lamp's button and touch lines.
+[target.'cfg(target_os = "linux")'.dependencies]
+gpiocdev = "=0.8.0"
+i2cdev = "=0.6.2"
+
+# The program test signals its child itself (`tests/it/program.rs`).
+[dev-dependencies]
+rustix = { version = "=1.1.5", features = ["fs", "process"] }
+sha2.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "pai-controls"
+path = "src/main.rs"

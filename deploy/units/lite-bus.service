@@ -1,0 +1,11 @@
+[Unit]
+Description=lite: the bus folder
+PartOf=lite.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'mkdir -p /run/pai-bus /run/pai-body /run/pai-locks/motor && chown root:lampos /run/pai-bus && chmod 2770 /run/pai-bus && chown lampos:lampos /run/pai-body /run/pai-locks/motor && chmod 0700 /run/pai-locks/motor'
+
+[Install]
+WantedBy=lite.target

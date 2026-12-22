@@ -1,0 +1,21 @@
+[Unit]
+Description=lite: controls (touch, button, privacy slide)
+PartOf=lite.target
+After=lite-bus.service
+Requires=lite-bus.service
+
+[Service]
+User=lampos
+Group=lampos
+SupplementaryGroups=dialout audio i2c
+UMask=0007
+Environment=PAI_BUS_ROOT=/run/pai-bus
+Environment=PAI_PRIVACY_CONTROLS=on
+CPUSchedulingPolicy=rr
+CPUSchedulingPriority=30
+ExecStart=/opt/lite/bin/pai-controls serve --touch --config /etc/pai/controls/controls.json --pins /etc/pai/controls/controls-pins.json --bus-root /run/pai-bus --enable
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=lite.target

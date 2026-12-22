@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Pretend someone said something to the lamp, and print what it does (voice, light, gestures) for 15 s.
+#   scripts/say "turn your light blue and nod"
+set -e
+cd "$(dirname "$0")/.."
+scripts/lamp --sync scripts/heard.py >/dev/null 2>&1
+scripts/lamp "sudo -n python3 lamp-brain-lite/heard.py $(printf %q "$*"); sudo -n journalctl -u lite-brain --since -20s --no-pager -o cat | grep -v '^[0-9:]* turn'" 2>&1 | grep -v Warning

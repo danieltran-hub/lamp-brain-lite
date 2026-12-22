@@ -1,0 +1,19 @@
+[Unit]
+Description=lite: ears (room sound level, sudden sounds, sound classes)
+PartOf=lite.target
+After=lite-bus.service
+Requires=lite-bus.service
+
+[Service]
+User=lampos
+Group=lampos
+SupplementaryGroups=dialout audio i2c
+UMask=0007
+Environment=PAI_EARS_CLASSES_MODEL=/opt/lite/models/ears/yamnet.onnx
+Environment=PAI_NOTICING_BY_DEFAULT=on
+ExecStart=/opt/lite/bin/pai-ears --device plug:device_micro1 --rise-db 30 --bus-root /run/pai-bus
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=lite.target

@@ -1,0 +1,33 @@
+[package]
+name = "pai-msgs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# What the lamp's first topics carry: one type for each, in one place, so
+# that a publisher and its subscribers cannot each have their own idea of a
+# message. A library and nothing else: no process, no socket, no clock. It
+# knows the bus only to say how each topic is declared (docs/msgs.md), with
+# one exception: `ConsentFollow` holds `consent/state` on a thread of its own
+# for every reader of a consent, as `consent::allowed` was their one rule.
+[dependencies]
+pai-env = { path = "../pai-env" }
+serde.workspace = true
+serde_json.workspace = true
+pai-bus = { path = "../bus" }
+# Shared, nonzero boot IDs in the local required-face transaction contract.
+pai-turn-owner = { path = "../turn-owner" }
+# The memory's person id (`known::person_id`), as the voice made it (#2176).
+sha2.workspace = true
+# The desk noticing mark's lock and careful opens (`consent::lock_mark`,
+# #6543): `O_NOFOLLOW | O_NONBLOCK`, as the crates that write beside it.
+rustix = { version = "=1.1.5", features = ["fs"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+# The kernel's naming of each sender stood in for, to test the consent
+# topic's writer check off a lamp (`consent_state.rs`).
+pai-bus = { path = "../bus", features = ["test-seam"] }

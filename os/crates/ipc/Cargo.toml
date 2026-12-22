@@ -1,0 +1,35 @@
+[package]
+name = "pai-ipc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rustix = { version = "1.1", features = ["time", "process", "net", "event", "pipe", "stdio", "fs"] }
+nix = { version = "=0.29.0", default-features = false, features = ["signal"] }
+# Whether the kernel's clock is set (adjtimex), which neither the standard
+# library nor rustix asks.
+libc = "0.2"
+
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+pai-bus = { path = "../bus" }
+pai-msgs = { path = "../msgs" }
+
+[features]
+# A test's eyes on the bus (`eyes_who::fake_eyes`), for the parts that ask them.
+# Only tests turn it on; no part's build does.
+test-seam = ["pai-bus/test-seam"]
+
+[dev-dependencies]
+# A test's eyes/who server names its caller itself (`Server::bind_private_for_test`).
+pai-bus = { path = "../bus", features = ["test-seam"] }
+
+[lints]
+workspace = true
+
+[[test]]
+name = "relay_signals"
+harness = false

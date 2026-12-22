@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Follow the lamp's brain, voice and wake-word logs live. Ctrl-C to stop.
+cd "$(dirname "$0")/.."
+scripts/lamp 'sudo -n journalctl -f -n 20 -o short-precise -u lite-brain -u lite-voice -u lite-name' 2>&1 | grep -v Warning
