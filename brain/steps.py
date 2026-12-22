@@ -20,12 +20,18 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import contextvars
 import inspect
 import re
+import itertools
 import traceback
 from typing import Any, Awaitable
 
 _END = object()
+SOURCES: dict[str, "StepRunner"] = {}  # file name in its compiled code -> the reply; the latest 200
+REPLY: contextvars.ContextVar = contextvars.ContextVar("reply", default=None)  # whose code this is
+VALUE: contextvars.ContextVar = contextvars.ContextVar("value", default=False)  # fetching a value for a sentence
+_number = itertools.count(1)
 
 
 class Speech:
@@ -80,7 +86,83 @@ def _maybe(v) -> Awaitable:
 
 
 def _spawn(coro: Awaitable) -> asyncio.Future:
-    return asyncio.ensure_future(_maybe(coro))
+    token = VALUE.set(True)
+    try:
+        return asyncio.ensure_future(_maybe(coro))
+    finally:
+        VALUE.reset(token)
+
+
+async def gather(*things) -> list:
+    """All of them at the same time; their results in this order."""
+    return list(await asyncio.gather(*map(_maybe, things)))
+
+
+async def any_of(*things):
+    """The first that is done; the others are ended."""
+    tasks = [asyncio.ensure_future(_maybe(t)) for t in things]
+    try:
+        for t in asyncio.as_completed(tasks):
+            try:
+                return await t
+            except Exception as e:  # noqa: BLE001 - another may still make it
+                error = e
+        raise error
+    finally:
+        for t in tasks:
+            t.cancel()
+
+
+async def _with(use, *waited):
+    return use(*[await v for v in waited])
+
+
+def _calls(node: ast.AST):
+    """Every call that is sure to be made when this runs."""
+    if isinstance(node, (ast.Lambda, ast.IfExp, ast.BoolOp, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+        return
+    if isinstance(node, ast.Call):
+        yield node
+    for child in ast.iter_child_nodes(node):
+        yield from _calls(child)
+
+
+class _Lift(ast.NodeTransformer):
+    """Takes the awaits out of an expression: (await w).humidity is `w` to wait for, and a use of it."""
+
+    def __init__(self):
+        self.waited: list[ast.expr] = []
+
+    def visit_Await(self, node: ast.Await) -> ast.AST:
+        self.waited.append(node.value)
+        return ast.Name(f"_w{len(self.waited)}", ast.Load())
+
+    def _leave(self, node: ast.AST) -> ast.AST:
+        return node  # may not run at all, or many times: not ours to start
+    visit_Lambda = visit_IfExp = visit_BoolOp = visit_ListComp = visit_SetComp = visit_DictComp = visit_GeneratorExp = _leave
+
+
+def _loading(expr: ast.expr) -> ast.expr:
+    """A value in a sentence starts to load now and is waited for only when its turn comes."""
+    if isinstance(expr, ast.Await):
+        return ast.Call(ast.Name("_spawn", ast.Load()), [expr.value], [])
+    if not _awaits(expr):
+        return expr
+    lift = _Lift()
+    use = lift.visit(expr)
+    if _awaits(use) or any(map(_awaits, lift.waited)):
+        return _put_back(use, lift.waited)  # waited for in place
+    names = ast.arguments([], [ast.arg(f"_w{i + 1}") for i in range(len(lift.waited))], None, [], [], None, [])
+    start = [ast.Call(ast.Name("_spawn", ast.Load()), [w], []) for w in lift.waited]
+    return ast.Call(ast.Name("_spawn", ast.Load()), [ast.Call(ast.Name("_with", ast.Load()), [ast.Lambda(names, use), *start], [])], [])
+
+
+def _put_back(use: ast.expr, waited: list[ast.expr]) -> ast.expr:
+    class Back(ast.NodeTransformer):
+        def visit_Name(self, node: ast.Name) -> ast.AST:
+            n = node.id[2:]
+            return ast.Await(waited[int(n) - 1]) if node.id.startswith("_w") and n.isdigit() else node
+    return Back().visit(use)
 
 
 def _speech_parts(js: ast.JoinedStr) -> list[ast.expr]:
@@ -89,15 +171,39 @@ def _speech_parts(js: ast.JoinedStr) -> list[ast.expr]:
         if isinstance(v, ast.Constant):
             parts.append(v)
             continue
-        expr = v.value
-        if isinstance(expr, ast.Await):  # start now, wait later
-            expr = ast.Call(ast.Name("_spawn", ast.Load()), [expr.value], [])
+        expr = _loading(v.value)
         spec: ast.expr = v.format_spec or ast.Constant("")
         parts.append(ast.Tuple([expr, ast.Constant(v.conversion), spec], ast.Load()))
     return parts
 
 
+def _awaits(node: ast.AST) -> bool:
+    """An await of its own, not one of a function inside it."""
+    inner = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+    return any(isinstance(n, ast.Await) or not isinstance(n, inner) and _awaits(n) for n in ast.iter_child_nodes(node))
+
+
 class _SayRewriter(ast.NodeTransformer):
+    """Also mends what the small model gets wrong: a plain `def` with an await in it, and its call without one."""
+
+    def __init__(self, ns: dict | None = None):
+        self.ns, self.made = ns or {}, set()
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.AST:
+        self.generic_visit(node)
+        if not _awaits(node):
+            return node
+        self.made.add(node.name)
+        return ast.copy_location(ast.AsyncFunctionDef(**dict(ast.iter_fields(node))), node)
+
+    def visit_Expr(self, node: ast.Expr) -> ast.AST:
+        self.generic_visit(node)
+        call = node.value
+        if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and (
+                call.func.id in self.made or asyncio.iscoroutinefunction(self.ns.get(call.func.id))):
+            node.value = ast.Await(call)
+        return node
+
     def visit_Await(self, node: ast.Await) -> ast.AST:
         self.generic_visit(node)
         node.value = ast.Call(ast.Name("_maybe", ast.Load()), [node.value], [])
@@ -112,8 +218,8 @@ class _SayRewriter(ast.NodeTransformer):
         return node
 
 
-def rewrite(tree: ast.AST) -> ast.AST:
-    return ast.fix_missing_locations(_SayRewriter().visit(tree))
+def rewrite(tree: ast.AST, ns: dict | None = None) -> ast.AST:
+    return ast.fix_missing_locations(_SayRewriter(ns).visit(tree))
 
 
 # A statement that opens with robot.say and a string literal, while it is typed.
@@ -122,6 +228,21 @@ _MORE = re.compile(r"\b(say|sleep)\(")
 _CONTINUATION = re.compile(r"^(else|elif|except|finally|case)\b|^[)\]}]")
 _FENCE = re.compile(r"^\s*```")
 _PROSE = re.compile(r"[A-Z][\w']*,? [\w']+[^=()\[\]{}\n]*(\n|$)")  # a sentence where code should be
+
+
+LOOKUP = re.compile(r"\b(weather|web\.\w+)\(")
+
+
+def unused_lookups(code: str) -> list[str]:
+    """Variables a reply filled with something it looked up, and never read."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return []
+    read = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+    names = [t.id for s in tree.body if isinstance(s, ast.Assign) and LOOKUP.search(ast.unparse(s.value))
+             for target in s.targets for t in ast.walk(target) if isinstance(t, ast.Name)]
+    return [n for n in dict.fromkeys(names) if n not in read]
 
 
 class StepRunner:
@@ -148,14 +269,25 @@ class StepRunner:
         self.live: dict | None = None  # the say being spoken while it is typed
         self.closed = False  # a closing fence was seen: ignore the rest
         self.printed: list[str] = []  # print() output: shown to the brain in a follow-up turn
+        self.file = f"<step {next(_number)}>"
+        SOURCES[self.file] = self
+        if len(SOURCES) > 200:
+            del SOURCES[next(iter(SOURCES))]
+        self.at = 1  # the line of self.code it is at; where in a function: running.py
+        self.lines = 0  # lines handed over before the present chunk
+        self.ends: list[int] = []  # the lines of what is in self.speaking
+        self.cut = False
         self.ran = 0  # top-level statements run so far
         self.ns["print"] = self._print
         self.ns.setdefault("Speech", Speech)
         self.ns.setdefault("_spawn", _spawn)
+        self.ns.setdefault("_with", _with)
+        self.ns.setdefault("gather", gather)
+        self.ns.setdefault("any_of", any_of)
         self.ns.setdefault("_maybe", _maybe)
 
     def _print(self, *args, sep=" ", **_):
-        self.printed.append(sep.join(map(str, args))[:2000])
+        self.printed.append(sep.join(a.in_full() if hasattr(a, "in_full") else str(a) for a in args)[:2000])
 
     # ---- feeding -------------------------------------------------------
     def feed(self, text: str) -> None:
@@ -200,10 +332,32 @@ class StepRunner:
                 continue
             self.done_upto += len(chunk)
             self.queue.put_nowait(chunk)
+            self._look_ahead(chunk)
             return
         if final:  # never parsed: report it
             self.done_upto += len(pending)
             self.queue.put_nowait(pending)
+
+    def _look_ahead(self, chunk: str) -> None:
+        """Lookups start as soon as they are typed, all at the same time, while the lines before them still run.
+        Their own line then finds them under way (Web._look)."""
+        if self.errors:
+            return
+        for stmt in ast.parse(chunk).body:
+            if not isinstance(stmt, (ast.Assign, ast.Expr)) or (ast.get_source_segment(chunk, stmt) or "").strip() in self.before:
+                continue  # in an if or a loop it may never be reached
+            for call in _calls(stmt):
+                f, fn = call.func, None
+                if isinstance(f, ast.Name):
+                    fn = self.ns.get(f.id)
+                elif isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name):
+                    fn = getattr(self.ns.get(f.value.id), f.attr, None)
+                if getattr(fn, "__name__", "") not in getattr(getattr(fn, "__self__", None), "AHEAD", ()):
+                    continue
+                try:
+                    fn(*map(ast.literal_eval, call.args), **{k.arg: ast.literal_eval(k.value) for k in call.keywords})
+                except (ValueError, TypeError):
+                    pass  # made from something not known yet, or wrong: its own line will tell
 
     # ---- speaking while typed ---------------------------------------------
     def _live_say(self, tail: str) -> None:
@@ -236,6 +390,7 @@ class StepRunner:
 
     # ---- executing --------------------------------------------------------
     async def _exec_loop(self) -> None:
+        REPLY.set(self)
         while (chunk := await self.queue.get()) is not _END:
             if self.errors:
                 continue  # like a script: stop at the first error
@@ -248,7 +403,7 @@ class StepRunner:
                 self._failed(e)
             finally:
                 self.busy = False
-        for speech in self.speaking:
+        for speech, self.at in zip(self.speaking, self.ends):
             try:
                 await speech
             except Exception as e:  # noqa: BLE001
@@ -256,7 +411,7 @@ class StepRunner:
 
     def _failed(self, e: Exception) -> None:
         tb = traceback.extract_tb(e.__traceback__)
-        where = next((f"line {f.lineno}: {f.line}" for f in reversed(tb) if f.filename == "<step>"), "")
+        where = next((f"line {f.lineno}: {f.line}" for f in reversed(tb) if f.filename in SOURCES), "")
         self.errors.append(f"{type(e).__name__}: {e} {where}".strip()
                            + f" (the {self.ran} statements before it ran; do not repeat them)")
 
@@ -271,10 +426,13 @@ class StepRunner:
             await speech
         else:
             self.speaking.append(speech)
+            self.ends.append(self.at)
 
     async def _run_chunk(self, chunk: str) -> None:
+        above = self.lines
+        self.lines += chunk.count("\n")
         try:
-            tree = ast.parse(chunk, "<step>")
+            tree = ast.parse(chunk, self.file)
         except SyntaxError as e:
             if _PROSE.match(chunk.strip()):
                 self.errors.append("nobody heard that: you wrote words, not code. If they were meant to be heard, "
@@ -283,6 +441,8 @@ class StepRunner:
                 self.errors.append(f"SyntaxError: {e.msg} in: {chunk.strip()[:120]}")
             return
         for stmt in tree.body:
+            self.at = above + stmt.lineno
+            end = stmt.end_lineno
             if self.live is not None and self._is_say(stmt):
                 self.did.append((ast.get_source_segment(chunk, stmt) or "").strip())
                 await self._finish_live(stmt, chunk)
@@ -297,15 +457,15 @@ class StepRunner:
                 self.did.append(src.strip())
             if self._is_say(stmt) and isinstance(stmt.value, ast.Await):
                 call = rewrite(ast.Expression(stmt.value.value))
-                code = compile(call, "<step>", "eval", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+                code = compile(ast.increment_lineno(call, above), self.file, "eval", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
                 speech = eval(code, self.ns)  # noqa: S307
                 if code.co_flags & inspect.CO_COROUTINE:  # its words had to be waited for
                     speech = await speech
-                await self._heard_out(_spawn(speech), "".join(chunk.splitlines(keepends=True)[stmt.end_lineno:]))
+                await self._heard_out(_spawn(speech), "".join(chunk.splitlines(keepends=True)[end:]))
                 self.ran += 1
                 continue
-            mod = rewrite(ast.Module([stmt], []))
-            code = compile(mod, "<step>", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+            mod = rewrite(ast.Module([stmt], []), self.ns)
+            code = compile(ast.increment_lineno(mod, above), self.file, "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
             result = eval(code, self.ns)  # noqa: S307 - the brain's own code
             if inspect.isawaitable(result):
                 await result
@@ -320,6 +480,11 @@ class StepRunner:
         return (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
                 and call.func.attr == "say" and bool(call.args))
 
+    async def _eval(self, tree: ast.Expression):
+        code = compile(tree, self.file, "eval", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+        value = eval(code, self.ns)  # noqa: S307
+        return await value if code.co_flags & inspect.CO_COROUTINE else value
+
     async def _finish_live(self, stmt: ast.stmt, chunk: str) -> None:
         live, self.live = self.live, None
         call = stmt.value.value if isinstance(stmt.value, ast.Await) else stmt.value
@@ -328,9 +493,9 @@ class StepRunner:
         if isinstance(arg, ast.JoinedStr):
             parts = _speech_parts(arg)
             exprs = ast.Expression(ast.List(parts, ast.Load()))
-            values = eval(compile(ast.fix_missing_locations(exprs), "<step>", "eval"), self.ns)
+            values = await self._eval(ast.fix_missing_locations(exprs))
         else:
-            values = [eval(compile(ast.Expression(arg), "<step>", "eval"), self.ns)]
+            values = [await self._eval(ast.Expression(arg))]
         for v in values:  # drop what was already said from the leading literal text
             if spoken and isinstance(v, str):
                 cut = min(len(spoken), len(v))
@@ -346,6 +511,7 @@ class StepRunner:
         await asyncio.shield(self.task)
 
     def cancel(self) -> None:
+        self.cut = not self.task.done()
         self.task.cancel()
         for speech in self.speaking:
             speech.cancel()

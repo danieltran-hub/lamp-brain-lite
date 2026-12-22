@@ -17,7 +17,7 @@ from defaults import DEFAULT_MONITORS  # noqa: E402
 from monitors import MAY_WATCH, Monitors  # noqa: E402
 from steps import StepRunner  # noqa: E402
 from trial import check, trial  # noqa: E402
-from watch import EVENTS, PROMPT, Watcher  # noqa: E402
+from watch import EVENTS, PROMPT, Watcher, with_words  # noqa: E402
 
 # What the fast model wrote on 22 December: right to read, wrong to run.
 NAIVE = '''@on("life/state")
@@ -169,12 +169,21 @@ class GuardTests(unittest.TestCase):
             bus.close()
         asyncio.run(run())
 
+    def test_what_was_said_goes_along(self):
+        text = with_words("When touched: say ouch", '"next time I touch you, say ouch"')
+        self.assertEqual(text.split("\n")[0], "When touched: say ouch")
+        self.assertIn('word for word: "next time I touch you, say ouch"', text)
+        self.assertEqual(with_words("When touched: say ouch", ""), "When touched: say ouch")
+
     def test_the_fast_brain_is_sent_to_watch(self):
         async def t(mons, events):
             MAY_WATCH.set(False)
-            with self.assertRaisesRegex(ValueError, "watch\\("):
-                mons.on("life/state")
-            mons.after(60)  # timers it writes itself
+            for make in (lambda: mons.on("life/state"), lambda: mons.at("17:30"), lambda: mons.every(60), lambda: mons.cron("0 8 * * *")):
+                with self.assertRaisesRegex(ValueError, "watch\\("):
+                    make()
+            with self.assertRaisesRegex(ValueError, "after\\(seconds"):
+                mons.after(60)
+            self.assertEqual(await mons.after(60, "say boo, loudly"), "say_boo_loudly")  # its own: a wait with a message
         self.go(t)
 
     def test_stopping(self):

@@ -25,14 +25,15 @@ from bus import Bus  # noqa: E402
 from context import Context, Memory  # noqa: E402
 from defaults import DEFAULT_MONITORS  # noqa: E402
 from deep import Deep  # noqa: E402
+from running import Running  # noqa: E402
+from web import CREDENTIAL, Web  # noqa: E402
 from llm import LLM, load_env  # noqa: E402
 from monitors import MAY_WATCH, Monitors  # noqa: E402
 from prompt import PERSONA_AND_API  # noqa: E402
 from robot import Robot  # noqa: E402
 from slow import SlowBrain  # noqa: E402
-from steps import StepRunner  # noqa: E402
-from watch import Watcher  # noqa: E402
-from web import Web  # noqa: E402
+from steps import StepRunner, unused_lookups  # noqa: E402
+from watch import Watcher, with_words  # noqa: E402
 
 HERE = Path(__file__).parent
 
@@ -50,6 +51,10 @@ SILENT = ("you stayed silent, but they typed that to you or called you by name, 
           "if you are not sure what they mean, say what you do know about it and ask")
 
 
+UNSET = ("you set nothing, so nothing will happen later. If they asked for something to be done after some time, at a time, or when "
+         "something happens: set it now with after(...) or watch(...), and do not speak again. If they did not, `pass`")
+
+
 class Brain:
     def __init__(self, env: dict):
         self.env = env
@@ -57,7 +62,8 @@ class Brain:
         self.state.mkdir(parents=True, exist_ok=True)
         self.bus = Bus("brain")
         self.llm = LLM.from_env(env)
-        self.deep = Deep()  # decides what to remember; the fast model only answers
+        # decides what to remember; the fast model only answers, unless there is no way to DeepSeek (the simulated lamp)
+        self.deep = Deep() if Path(CREDENTIAL).exists() else self.llm
         self.digesting: asyncio.Task | None = None
         self.digest_after = 0.0
         self.events: asyncio.Queue = asyncio.Queue()
@@ -78,13 +84,18 @@ class Brain:
         self.ns |= {"web": self.web, "weather": self.web.weather}
         self.ns.update(self.monitors.api())
         self.watcher = Watcher(self.bus, self.emit, self.monitors, Deep(), self.llm, self.install, self.state / "watch.json", log)
-        self.ns["watch"] = self.watcher.watch
+        self.ns["watch"] = lambda what: self.watcher.watch(with_words(
+            str(what).strip(), self.words[0] if time.monotonic() - self.words[1] < 20 else ""))
+        self.words = ("", -1e9)  # what was heard last, and when
         self.pending: list[str] = []
         if self.ctx.messages:
             self.pending.append(self._line("note", "you were restarted; if you were in the middle of saying or doing "
                                            "something, it was cut off there", time.time()))
         self.turn: asyncio.Task | None = None
         self.runner: StepRunner | None = None
+        self.running = Running(self.emit, self.monitors, lambda: (
+            f"asked for with {self.words[0]}" if time.monotonic() - self.words[1] < 20 else ""))
+        self.ns["stop"], self.ns["monitors"] = self.stop_any, self.all_running
         self.error_streak = 0
         self.look_streak = 0
         self.unanswered = ""  # what was heard last and taken as meant for someone else
@@ -97,6 +108,10 @@ class Brain:
 
     STANDING = re.compile(r"\b(whenever|(every|each|any|next) ?time|as soon as|(tell|warn|remind|wake|alert) me (when|if)|let me know (when|if))\b", re.I)
 
+    WAIT = re.compile(r"\b(in|after|wait)\s+(?!the\s+(?:last|past)\b)(\w+[\s-]+){1,3}(sec|min|hour)|\bin (a moment|a while|a bit)\b", re.I)
+    ENDS = re.compile(r"\b(stop\w*|enough|quit|cancel|end|no more|turn (it|that) off|faster|slower|quicker|instead|change\w*)\b", re.I)
+    SETS = re.compile(r"\b(after|watch|stop|every|at|cron|on|background)\(")
+
     # ---- events -----------------------------------------------------------------
     def emit(self, priority: str, source: str, text: str) -> None:
         self.events.put_nowait((priority, source, text, time.time(), time.monotonic()))
@@ -106,9 +121,9 @@ class Brain:
             text += "\n(They say it again: you stayed silent, and it was meant for you. Answer now.)"
         if src == "heard" and re.search(r"\btime\b|\bhow (long|late)\b|\bo'?clock\b", text, re.I):
             text += f"\n(the clock says {clock()})"  # it misreads 16:54, and copies its own earlier mistakes
-        if src == "heard" and self.STANDING.search(text):  # said beside the wish: far up in the prompt it is talked over
-            text += ("\n(If this asks for something to be done when something happens: whether it is possible or too much is not yours "
-                     "to judge, whatever you said before. Call watch(...) now, or a timer if it is about a time.)")
+        if src == "heard" and self.ENDS.search(text) and (going := getattr(self, "running", None) and self.running.going()):
+            text += "\n(In the background now: " + "; ".join(f"{d['name']} ({d['note'][:100]})" for d in going) + (
+                f". stop(\"{going[0]['name']}\") ends it; to change it, write @background again under the same name.)")
         return f"[{time.strftime('%a %d %b %H:%M:%S', time.localtime(at))} {src}] {text}"
 
     def _add_pending(self, line: str) -> None:
@@ -143,6 +158,8 @@ class Brain:
                     log("note", line)
                     continue
                 log("WAKE" if prio == "high" else "URGENT", line)
+                if src == "heard":
+                    self.words = (text.removesuffix(" (to you)"), time.monotonic())
                 if src in ("heard", "touched"):
                     self.robot.asked_at = time.monotonic()
                 if src == "moment" and (waiting or self.acting()):
@@ -250,6 +267,13 @@ class Brain:
             self.pending = notes + self.pending
         if sources == {"moment"} and (did := re.findall(r"robot\.(\w+\([^)\n]*\))", runner.code)):
             self.lately = (self.lately + [f"{time.strftime('%H:%M')} {' '.join(did)[:90]}"])[-6:]
+        wish = next((h for h in highs if " heard] " in h[:40] and (self.STANDING.search(h) or self.WAIT.search(h))), "")
+        if wish and runner.code.strip().lower() not in ("pass", "") and not runner.errors and not self.SETS.search(runner.code):
+            self.emit("high", "result", UNSET)  # words alone do nothing
+        for name in unused_lookups(runner.code) if not runner.errors and not runner.cut else []:  # "Let me check", and no more
+            value = self.ns.get(name)
+            value = await value if isinstance(value, asyncio.Future) else value
+            runner.printed.append(f"{name} = {value.in_full() if hasattr(value, 'in_full') else value}")
         # Like a tool result: what it printed and what failed come back as one event.
         say = re.compile(r"\bsay\(")
         after = re.findall(r"""\bsay\(\s*f?["'](.*)["']""", runner.code[runner.code.rfind("print("):])
@@ -258,6 +282,8 @@ class Brain:
         self.answered = self.answered or answered
         parts = (["printed:\n" + "\n".join(runner.printed)[:3000]] if runner.printed else []) + \
                 (["(you have already answered: say only what is wrong or missing in it, else `pass`)"] if answered else []) + \
+                (["(you have it now: answer in plain words from the text above and do the rest they asked for, the same call again brings nothing new)"]
+                 if runner.printed and not answered else []) + \
                 (["you have that output above, printing it again shows nothing new: answer from it now"]
                  if stuck and not runner.printed else []) + \
                 (["error: " + "; ".join(runner.errors)[:500]] if runner.errors else [])
@@ -321,10 +347,54 @@ class Brain:
     def kernel_state(self) -> str:
         own = [f"{m.describe()}\n{m.source}" for n, m in self.monitors.all.items() if n not in DEFAULT_MONITORS]
         built = [f"{m.describe()}\n{m.source}" for n, m in self.monitors.all.items() if n in DEFAULT_MONITORS]
+        left = [f"{d['name']}, since {time.strftime('%a %d %b %H:%M', time.localtime(d['since']))}: {d['note']}" for d in self.running.left()]
         helpers = [s for n, s in self.helpers.items() if n not in self.monitors.all]
         return "\n\n".join(["## Your schedule: the timers and watches people asked you for. Asked about plans, reminders or the schedule, "
                             "this is it, with what was added or stopped since in the conversation"] + (own or ["(empty)"])
+                           + (["## Running in the background: loops you started; stop(\"name\") ends one", *left] if left else [])
                            + ["## built-in monitors"] + built + (["## helpers"] + helpers if helpers else []))
+
+    def stop_any(self, name) -> bool:
+        """A timer, a monitor, or a loop its code left running."""
+        name = getattr(name, "__name__", name)
+        if name not in self.monitors.all and self.running.stop(str(name)):
+            self.emit("low", "stopped", f"{name}, which was running in the background")
+            return True
+        try:
+            return self.monitors.stop_told(name)
+        except ValueError as e:
+            left = ", ".join(d["name"] for d in self.running.left())
+            raise ValueError(f"{e}" + (f"; in the background: {left}" if left else "")) from None
+
+    def all_running(self) -> list[dict]:
+        return self.monitors.listing() + [{"name": d["name"], "kind": "background", "spec": d["note"]} for d in self.running.left()]
+
+    async def show_running(self) -> None:
+        """Which line is at work, for the control page; and the brain hears of what it left running."""
+        last, at = None, 0.0
+        while True:
+            await asyncio.sleep(0.2)
+            try:
+                now = self.running.now(self.runner)
+                if now != last or time.monotonic() - at > 1:
+                    self.bus.publish("brain/running", now, kind="latest")
+                    last, at = now, time.monotonic()
+                for name in self.running.new():
+                    self.emit("low", "running", f'{name} goes on in the background until you call stop("{name}")')
+            except Exception as e:  # noqa: BLE001
+                log("cannot tell what is running:", e)
+                await asyncio.sleep(5)
+
+    async def stops(self) -> None:
+        async for m in self.bus.subscribe("brain/stop"):  # from the control page
+            name = (m.data or {}).get("name")
+            if (kept := self.monitors.all.get(name)) and kept.kind == "background":
+                self.monitors.stop(name)
+                self.emit("low", "stopped", f"{name}, from the control page")
+                log("stopped in the background:", name)
+            elif n := self.running.stop(tid=str((m.data or {}).get("id"))):
+                self.emit("low", "stopped", f"{(m.data or {}).get('name')}, from the control page")
+                log("stopped", n, "in the background:", (m.data or {}).get("name"))
 
     async def housekeeping(self) -> None:
         keepalive = float(self.env.get("KEEPALIVE_S", 120))  # the gateway kept idle sockets 4+ min
@@ -389,13 +459,14 @@ class Brain:
         log("kernel:", ", ".join(self.monitors.all))
 
     async def run(self) -> None:
+        self.running.watch_over(asyncio.get_running_loop())
         self.robot.ends.listen("body/gesture")
         self.robot.ends.listen("voice/say_done")
         await self.load_kernel()
         self.watcher.resume()
         await self.llm.warm(self.ctx.system, self.ctx.messages)
         log(f"ready: {self.ctx.tokens()} tokens of context, ttft {self.llm.last_ttft_ms:.0f} ms")
-        await asyncio.gather(self.event_loop(), self.housekeeping())
+        await asyncio.gather(self.event_loop(), self.housekeeping(), self.show_running(), self.stops())
 
 
 async def main() -> None:

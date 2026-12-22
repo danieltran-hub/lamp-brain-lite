@@ -1,0 +1,80 @@
+<style>
+#stage{display:block;width:100%;aspect-ratio:4/3;background:#17201e;border-radius:8px}
+#saying{min-height:3em;margin:12px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.acts button{flex:1 1 80px}
+</style>
+<section id="sim"><h2>The lamp</h2>
+<canvas id="stage" role="img" aria-label="The lamp, drawn as it moves and lights up"></canvas>
+<p id="saying" role="status"></p>
+<label class="check"><input type="checkbox" id="aloud"><span>Speak out loud<small>With this browser's voice, not the lamp's.</small></span></label>
+</section>
+<section id="room"><h2>Around it</h2>
+<div class="acts"><button class="plain" data-act="touch">Touch</button><button class="plain" data-act="stroke">Stroke</button><button class="plain" data-act="clap">Clap</button><button class="plain" data-act="push">Push</button></div>
+<label class="check"><input type="checkbox" data-world="someone"><span>Someone is here<small>It takes a few seconds to notice.</small></span></label>
+<label class="check"><input type="checkbox" data-world="slide"><span>Privacy slide closed</span></label>
+<label><span>Loudness of the room <output id="w_level_db"></output></span><input type="range" data-world="level_db" min="-60" max="0" step="1"></label>
+<label><span>Temperature <output id="w_temperature_c"></output></span><input type="range" data-world="temperature_c" min="-10" max="50" step="1"></label>
+</section>
+<!-- script -->
+<script>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const post=body=>fetch('/api/do',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  .then(async r=>{if(!r.ok)throw Error((await r.json()).error)}).catch(e=>{const t=$('#toast');t.textContent=e.message;t.hidden=false;setTimeout(()=>t.hidden=true,5000)});
+const UNIT={level_db:' dB',temperature_c:' °C'},held=new Map(),timers={};
+const name=e=>{const o=$('#w_'+e.dataset.world);if(o)o.textContent=e.value.replace('-','−')+UNIT[e.dataset.world]};
+$$('[data-act]').forEach(b=>b.onclick=()=>post({what:b.dataset.act}));
+$$('[data-world]').forEach(e=>e.oninput=()=>{held.set(e,Date.now()+1500);name(e);clearTimeout(timers[e.dataset.world]);
+  timers[e.dataset.world]=setTimeout(()=>post({what:'room',change:{[e.dataset.world]:e.type==='checkbox'?e.checked:+e.value}}),e.type==='range'?180:0)});
+
+// ---- the lamp: a base, two arms, a ring for a head. Offsets from standing, in encoder counts,
+// in the order of the body's clips: head pitch, head roll, base yaw, shoulder, elbow
+const canvas=$('#stage'),pen=canvas.getContext('2d'),RAD=Math.PI/2048,CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let goal=[0,0,0,0,0],pose=[0,0,0,0,0],pixels=[],size='';
+const turn=(v,axis,a)=>{const c=Math.cos(a),s=Math.sin(a),[x,y,z]=v;return axis==='x'?[x,y*c-z*s,y*s+z*c]:axis==='y'?[x*c+z*s,y,-x*s+z*c]:[x*c-y*s,x*s+y*c,z]};
+function joints(p){ // x: where it faces, y: to its left, z: up
+  const[pitch,roll,yaw,shoulder,elbow]=p.map(v=>v*RAD),plus=(a,b)=>a.map((v,i)=>v+b[i]),Z=v=>turn(v,'z',-yaw);
+  const a=-.42-shoulder,b=.6-shoulder-elbow,h=.25+pitch-shoulder-elbow; // leaning back, then forward, then the head
+  const s=[0,0,.16],e=plus(s,turn([0,0,.95],'y',a)),n=plus(e,turn([0,0,.85],'y',b));
+  return{shoulder:Z(s),elbow:Z(e),neck:Z(n),head:v=>Z(plus(n,turn(turn(v,'x',roll),'y',h)))}}
+const circle=(r,n,at)=>Array.from({length:n},(_,i)=>at(r*Math.cos(i*2*Math.PI/n),r*Math.sin(i*2*Math.PI/n)));
+function draw(){
+  const w=canvas.clientWidth*devicePixelRatio|0,tall=canvas.clientHeight*devicePixelRatio|0;
+  if(size!==w+'x'+tall){canvas.width=w;canvas.height=tall;size=w+'x'+tall}
+  const u=tall/2.75,see=v=>{const[x,y,z]=turn(turn(v,'z',.75),'y',.2);return[w*.42+y*u+u*.1,tall*.86-z*u,x]}; // from its front right
+  const path=(ps,shut)=>{pen.beginPath();ps.map(see).forEach(([x,y],i)=>i?pen.lineTo(x,y):pen.moveTo(x,y));if(shut)pen.closePath()};
+  const line=(ps,width,colour)=>{path(ps);pen.lineWidth=width*u;pen.strokeStyle=colour;pen.stroke()};
+  const fill=(ps,colour)=>{path(ps,true);pen.fillStyle=colour;pen.fill()};
+  const dot=(p,r,colour)=>{const[x,y]=see(p);pen.beginPath();pen.arc(x,y,r*u,0,7);pen.fillStyle=colour;pen.fill()};
+  pen.lineCap=pen.lineJoin='round';pen.clearRect(0,0,w,tall);
+  const j=joints(pose),lit=pixels.length?pixels:Array(32).fill([0,0,0]),mean=[0,1,2].map(c=>lit.reduce((s,p)=>s+p[c],0)/32),power=Math.max(...mean)/120;
+  const rgba=(p,a)=>{const k=255/Math.max(...p,1);return`rgba(${p.map(v=>Math.min(255,v*k)|0)},${a})`};
+  if(power>.01){const[x,y]=see(j.head([.12,0,0])),g=pen.createRadialGradient(x,y,0,x,y,u*1.5);
+    g.addColorStop(0,rgba(mean,.15+.5*power));g.addColorStop(1,rgba(mean,0));pen.fillStyle=g;pen.fillRect(0,0,w,tall)}
+  fill(circle(.44,40,(x,y)=>[x,y,0]),'#8f9b97');fill(circle(.44,40,(x,y)=>[x,y,.09]),'#dfe5e2');
+  line([[0,0,.09],j.shoulder],.16,'#aab5b1');line([j.shoulder,j.elbow],.12,'#dfe5e2');line([j.elbow,j.neck],.11,'#cbd4d0');
+  for(const p of[j.shoulder,j.elbow,j.neck])dot(p,.085,'#73807b');
+  const back=circle(.34,40,(a,b)=>j.head([0,b,a])),front=circle(.34,40,(a,b)=>j.head([.12,b,a]));
+  if(see(j.head([.12,0,0]))[2]>see(j.head([0,0,0]))[2]){ // its face is towards us
+    fill(back,'#b9c4bf');fill(front,'#f3f6f4');
+    circle(.27,32,(a,b)=>j.head([.12,b,a])).forEach((p,i)=>{const on=Math.max(...lit[i])/120;dot(p,.036,'#b7c1bd');if(on>.004)dot(p,.036,rgba(lit[i],Math.min(1,.35+on)))});
+    dot(j.head([.13,0,0]),.06,'#26302d');
+  }else{fill(front,'#b9c4bf');fill(back,'#dfe5e2')}
+}
+let last=0;
+function frame(t){const k=CALM?1:Math.min(1,(t-last)/70);last=t;pose=pose.map((v,i)=>v+(goal[i]-v)*k);draw();requestAnimationFrame(frame)}
+
+// ---- what comes from the simulator
+let told=0,es,first=true;
+function speak(list){if(!list.length)speechSynthesis.cancel();
+  for(const[n,text]of list)if(n>told){told=n;if($('#aloud').checked){const s=new SpeechSynthesisUtterance(text);
+    s.rate=+$('[data-set=speed]').value||1;s.volume=Math.min(1,$('[data-set=volume]').value/50);speechSynthesis.speak(s)}}}
+$('#aloud').onchange=e=>{if(!e.target.checked)speechSynthesis.cancel()};
+const plainly=n=>!n||n==='sway'?'':/^brain-/.test(n)?'Moving':n[0].toUpperCase()+n.slice(1).replace(/_/g,' ');
+const say=t=>{if($('#saying').textContent!==t)$('#saying').textContent=t};
+function follow(){es=new EventSource('/api/lamp');es.onmessage=m=>{const d=JSON.parse(m.data);goal=d.pose;pixels=d.pixels;
+  say(d.saying?`“${d.saying.trim()}”`:plainly(d.moving));
+  if(first){first=false;told=Math.max(0,...d.spoken.map(s=>s[0]))}else speak(d.spoken);
+  $$('[data-world]').forEach(e=>{if(held.get(e)>Date.now())return;const v=d.world[e.dataset.world];if(e.type==='checkbox')e.checked=v;else e.value=v;name(e)})}}
+const app=$('#app'),begin=()=>{if(!app.hidden&&!es){follow();requestAnimationFrame(frame)}};
+new MutationObserver(begin).observe(app,{attributes:true});begin();
+}</script>

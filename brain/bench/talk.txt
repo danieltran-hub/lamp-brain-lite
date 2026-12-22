@@ -1,0 +1,31 @@
+_talk = """I had such a rough day at work, my boss yelled at me in front of everyone
+I just got the job I wanted!
+do you ever get lonely here on the desk
+why is the sky blue
+I can't sleep, my head won't stop
+what should I cook tonight, I only have eggs, rice and some old tomatoes
+tell me something interesting I probably don't know
+are you smarter than my phone
+should I text my ex
+explain inflation to me like I'm ten
+my grandmother died last week
+you're kind of annoying today
+I'm bored
+is it bad to drink coffee at night
+what do you think about me
+I've been staring at this bug for three hours
+tell me a joke about robots
+do you love me
+which is better, cats or dogs
+I'm nervous about my presentation tomorrow
+what's the point of going to the gym
+how do I get a red wine stain out of a white shirt
+good morning
+I think I'm getting a cold
+who are you
+can you keep a secret
+why do people dream
+I finally finished my book after two years
+hôm nay mình mệt quá, chẳng muốn làm gì cả
+kể mình nghe vì sao lá cây đổi màu vào mùa thu"""
+CASES = [("talk", l, l, lambda r: r["said"]) for l in _talk.splitlines()]

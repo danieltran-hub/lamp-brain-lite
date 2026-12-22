@@ -39,7 +39,7 @@ Both are Python written by a model.
 
 - **Steps** are the reply itself: async code against `robot` (say, gesture, dance, move, look, see, light, ...), run statement by
   statement while it streams, in a kernel that lives on between turns.
-- **Monitors** are functions it leaves running: `@on(topics)`, `@every(s)`, `@cron(expr)`, `@after(s)`, `@at(time)`. They call
+- **Monitors** are functions it leaves running: `@on(topics)`, `@every(s)`, `@cron(expr)`, `@after(s)`, `@at(time)`, `@background(note)`. They call
   `note(text)` (low) or `wake(text)` (high). They are saved and come back after a restart.
   The fast model writes only timers. What watches a topic it asks for in words (see below).
 
@@ -297,7 +297,8 @@ os/        Rust, copied from autonomous-ai/physical-ai (Apache-2.0): bus, body, 
 io/        Python components: voice, light, camera, life, the slow brain's bridge, the control page
 brain/     the brain: one more component on the bus
 deploy/    systemd units, install.sh (replaces lampOS on a dev lamp), Hermes' settings, reach maps
-scripts/   lamp: run a command on the lamp or sync to it; deploy: update it in a quiet moment; logs, say, panel, slow_test.py
+sim/       a lamp without the hardware, for this computer
+scripts/   sim: start it; lamp: run a command on the lamp or sync to it; deploy: update it in a quiet moment; logs, say, panel, slow_test.py
 docs/      the design page (build_design.py fills the prompts in from the code)
 ```
 
@@ -305,7 +306,8 @@ docs/      the design page (build_design.py fills the prompts in from the code)
 
 ```sh
 python3 -m unittest discover -s brain -p "test_*.py"   # unit tests
-python3 brain/sim.py [script.txt]                      # the real brain against a simulated lamp
+scripts/sim                                            # a simulated lamp with its control page, see below
+python3 brain/sim.py [script.txt]                      # the same without a page: a script of events, printed
 python3 brain/rehearse.py 3                            # 30 real requests to the real model; nothing moves
 scripts/deploy lite-brain lite-voice                   # update brain/ and io/, restart these between conversations
 scripts/lamp --sync os brain io deploy .env            # copy to the lamp
@@ -317,6 +319,55 @@ scripts/lamp 'sudo lamp-brain-lite/deploy/install.sh --restore'
 hosts for `scripts/lamp`. Brain knobs: `COMPACT_AT`, `COMPACT_HARD`, `IDLE_S`, `KEEPALIVE_S`.
 
 Copy `.env.example` to `.env` first. On the lamp, `sudo /opt/lite/.venv/bin/python scripts/slow_test.py "task"` gives the slow brain a job directly.
+
+### What is running
+
+Above the log, the control page shows the newest reply's code with the line it is at, and any loop the code left running beside
+it (`asyncio.create_task`), with a Stop button.
+
+What is meant to go on, the brain writes as `@background("what it does, until when")`: a monitor that is one long function.
+It is listed with its note, saved, started again after a restart, and ended by `stop("its_name")`.
+
+A task made without it is kept much like a monitor (`brain/running.py`), however the code made it: it has its function's name, the brain is
+told of it and can `stop("its_name")`, starting the same again replaces it, the brain hears when it breaks, and at most 5 stay.
+A person speaking cuts the reply, not these tasks. A restart of the brain ends them: what should last is a monitor.
+Threads are not seen, and a loop that never pauses still holds up the whole brain.
+
+### Measuring a prompt or a model
+
+`brain/bench/` puts requests to the real brain with a pretend body and checks what it did: 54 requests written before the prompt they
+were to judge, 19 familiar ones, 49 more kept fresh (`SET=b`), and 30 lines of plain talk (`SET=c`) to read or judge.
+
+```sh
+SET=b python3 brain/bench/bench.py /tmp/out.jsonl 3 12 - brain/bench/prompt_combined.py -@ds   # own prompt, another, DeepSeek flash
+python3 brain/bench/bench.py report /tmp/out.jsonl
+```
+
+Measured on 22 December 2026, from a desk and not from a lamp:
+
+| | qwen4 | DeepSeek flash |
+|---|---|---|
+| Did what was asked (combined prompt) | 298 of 342 | 308 of 342 |
+| Talk good enough to say aloud (30 lines, one blind judge) | 21 | 29 |
+| First words, 1 / 25 / 50 requests at the same moment | 0.5 / 0.7 / 1.6 s | 1.0 / 1.0 / 1.0 s |
+
+Both miss "less bright" and "halve your volume": the brain is not told its own present state.
+
+### Without a lamp
+
+`scripts/sim` runs the lamp on this computer and opens its control page, with the lamp drawn on it. `--fresh` starts it
+with nothing remembered; otherwise its memory and monitors are kept in `sim/state/`. It needs only Python 3.12 and `.env`.
+
+| Real | Simulated |
+|---|---|
+| brain, monitors, memory, life, light effects, control page, the bus and its topics | voice: you type; the page shows the words and can speak them |
+| gestures: the body's own recordings | the body: no reach map, no tipping over, no servo limits |
+| DeepSeek and web search, if the relay's key is in `.relay-key` (else the fast model, no web) | the slow brain: DeepSeek with web search and pages in place of Hermes, without files or code |
+| | touch, claps, pushes, loudness, temperature, slide, someone being there: buttons on the page |
+| | camera: none, or the `.jpg` files in `SIM_FRAMES=folder` |
+
+The brain runs code its model writes. On a Mac it is kept in a sandbox: it can write only to its own state, and in the home
+folder read only this project and Python. It can still use the network, and read `.env`.
 
 ## Measurements (2026-12-21, gateway model qwen4-35b-a3b, thinking off)
 

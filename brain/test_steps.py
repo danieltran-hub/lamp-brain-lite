@@ -197,6 +197,19 @@ class LastSentenceTests(unittest.TestCase):
         self.assertLess(log.index(("said", "One.")), log.index(("move", 1)))
         self.assertLess(log.index(("move", 2)), log.index(("said", "Two.")))
 
+    def test_a_plain_function_that_waits_is_mended(self):
+        async def go():
+            robot = FakeRobot(); ns = {"robot": robot}
+            for text in ('def party():\n    robot.light("pink")\n    await robot.say("Woohoo!")\n\nparty()\nfor i in range(2):\n    party()\n',
+                         'def twice():\n    party()\n    party()\n\nif 1 < 2:\n    twice()\n'):  # and it is there in the next reply
+                r = StepRunner(ns, robot)
+                r.feed(text)
+                r.finish()
+                await r.wait()
+                self.assertEqual(r.errors, [])
+            self.assertEqual([w for _, w in robot.log if w == "said"], ["said"] * 5)
+        asyncio.run(go())
+
     def test_a_sleep_still_waits(self):
         log, _, _ = self.play('await robot.say("Three, two, one.")\nawait robot.sleep(0)\nrobot.move(1)\n')
         self.assertLess(log.index(("said", "Three, two, one.")), log.index(("move", 1)))
@@ -205,6 +218,113 @@ class LastSentenceTests(unittest.TestCase):
         log, errors, _ = self.play('x = 1\nawait robot.say(f"It is {await robot.nothing()}")\nrobot.move(1)\n')
         self.assertIn("nothing", errors[0])
         self.assertEqual(len(errors), 1)
+
+    def test_lookups_never_used(self):
+        from steps import unused_lookups
+        for code, names in (("a = weather('x')\nb = await web.search('y')\n", ["a", "b"]),
+                            ("a, b = weather('x'), weather('y')\nawait robot.say(f'{await a}')\n", ["b"]),
+                            ("w = await weather('x')\nif w.temperature < 3:\n    robot.light('blue')\n", []),
+                            ("n = random.randint(1, 6)\nt = robot.gesture('nod')\n", []), ("a = (", [])):
+            self.assertEqual(unused_lookups(code), names, code)
+
+    def test_a_part_of_a_looked_up_value(self):
+        class Said:
+            def __init__(self):
+                self.said = []
+
+            def say(self, t):
+                async def go():
+                    self.said.append(await (t if isinstance(t, Speech) else Speech([t])).text())
+                return asyncio.ensure_future(go())
+
+        async def one(line, live):
+            started = []
+
+            async def look(n):
+                started.append(n)
+                await asyncio.sleep(0.05)
+                return {"v": n}
+            robot = Said()
+            r = StepRunner({"look": look, "robot": robot, "yes": True}, robot)
+            for part in (list(line) if live else [line]):
+                r.feed(part)
+                await asyncio.sleep(0)
+            r.finish()
+            t = asyncio.get_running_loop().time()
+            await r.wait()
+            return robot.said, r.errors, asyncio.get_running_loop().time() - t
+
+        async def go():
+            for line, want in (("f\"It is {(await look(3))['v']} now.\"", "It is 3 now."),
+                               ("f\"{(await look(1))['v'] + (await look(2))['v']}, and {(await look(5))['v']:03d}\"", "3, and 005"),
+                               ("f\"So {(await look(4))['v'] if yes else 0} it is.\"", "So 4 it is."),
+                               ("f\"So {[(await look(i))['v'] for i in (1, 2)]} it is.\"", "So [1, 2] it is.")):
+                for live in (False, True):
+                    said, errors, took = await one(f"await robot.say({line})\n", live)
+                    self.assertEqual((said, errors), ([want], []), (line, live))
+                    if "look(5)" in line:
+                        self.assertLess(took, 0.12)  # three at once, not one after the other
+        asyncio.run(go())
+
+    def test_lookups_start_ahead_and_together(self):
+        class Lookups:
+            AHEAD = ("weather",)
+
+            def __init__(self):
+                self.asked, self.going = [], {}
+
+            def weather(self, place, day="now"):
+                if place not in self.going:
+                    self.asked.append(place)
+
+                    async def go():
+                        await asyncio.sleep(0.1)
+                        return f"dry in {place}"
+                    self.going[place] = asyncio.ensure_future(go())
+                return self.going[place]
+
+        async def one(code):
+            look = Lookups()
+            ns = {"weather": look.weather, "sleep": asyncio.sleep, "out": []}
+            r = StepRunner(ns, None)
+            t = asyncio.get_running_loop().time()
+            r.feed(code)
+            r.finish()
+            await r.wait()
+            self.assertEqual(r.errors, [])
+            return ns["out"], look.asked, asyncio.get_running_loop().time() - t
+
+        async def go():
+            out, asked, took = await one("await sleep(0.1)\na = await weather('x')\nb = await weather('y')\nout.append(a + ', ' + b)\n")
+            self.assertEqual((out, asked), (["dry in x, dry in y"], ["x", "y"]))
+            self.assertLess(took, 0.19)  # one after the other: 0.3
+            _, asked, _ = await one("if out:\n    await weather('x')\ny = 'z'\nout.append(await weather(y))\n")
+            self.assertEqual(asked, ["z"])  # what may not be reached is not asked for
+        asyncio.run(go())
+
+    def test_gather_and_any_of(self):
+        async def go():
+            ended = []
+            ns = {"asyncio": asyncio, "ended": ended, "out": []}
+            r = StepRunner(ns, None)
+            r.feed("""async def f(n, wait):
+    try:
+        await asyncio.sleep(wait)
+        if n < 0:
+            raise ValueError(n)
+        return n
+    except asyncio.CancelledError:
+        ended.append(n)
+        raise
+
+out.append(await gather(f(1, 0.05), f(2, 0.01), 3))
+out.append(await any_of(f(4, 5), f(-1, 0.01), f(5, 0.05)))
+gather(f(6, 0))
+""")
+            r.finish()
+            await r.wait()
+            self.assertEqual((r.errors, ns["out"], ended), ([], [[1, 2, 3], 5], [4]))
+        asyncio.run(go())
 
 
 if __name__ == "__main__":

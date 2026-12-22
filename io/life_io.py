@@ -28,7 +28,7 @@ MOOD_SOCK = os.environ.get("BODY_MOOD_SOCK", "/run/pai-body/mood.sock")
 QUIET = tuple(int(h) for h in os.environ.get("QUIET_HOURS", "22-7").split("-"))
 PACE = float(os.environ.get("LIFE_PACE", "1"))  # 0.1 = ten times as often, for tests
 BASE_PACE = PACE
-HOLD_S = 90  # someone sitting still at a desk shows no motion for a while
+HOLD_S = float(os.environ.get("LIFE_HOLD_S", "90"))  # someone sitting still at a desk shows no motion for a while
 AWAY_S = 600  # gone this long, coming back is an arrival
 
 

@@ -11,6 +11,7 @@ import shutil
 import socket
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -19,6 +20,7 @@ from bus import Bus  # noqa: E402
 from context import Context, Memory  # noqa: E402
 from defaults import DEFAULT_MONITORS  # noqa: E402
 from llm import LLM, load_env  # noqa: E402
+from brain import Brain  # noqa: E402
 from monitors import MAY_WATCH, Monitors  # noqa: E402
 from prompt import PERSONA_AND_API  # noqa: E402
 from robot import Robot  # noqa: E402
@@ -60,6 +62,12 @@ def moving(d):
     return True
 
 
+def timed(d, seconds):
+    """One wait of that length, and no other way of waiting."""
+    due = [x[1] - time.time() for w, x in d if w == "monitor"]
+    return len(due) == 1 and abs(due[0] - seconds) < 8 and not any(w == "watch" for w, _ in d)
+
+
 def watches(d, word):
     """Handed to the slow mind once, in words, and nothing homemade beside it."""
     asked = [x[0] for w, x in d if w == "watch"]
@@ -93,8 +101,14 @@ CASES = [
     ("speed of speech", [], "can you talk a bit slower", lambda d: (d.last("settings/command") or {}).get("speed", 1) < 1),
     ("voice", [], "use the voice of George from now on", lambda d: (d.last("settings/command") or {}).get("voice") == "George"),
     ("keep still", [], "please stop moving around by yourself", lambda d: (d.last("life/command") or {}).get("still") is True),
-    ("timer", [], "remind me in ten minutes to check the oven", lambda d: any(w == "monitor" and x[0] == "at" for w, x in d)),
-    ("daily", [], "every weekday at 8 say good morning", lambda d: any(w == "monitor" and x[0] == "cron" for w, x in d)),
+    ("timer", [], "remind me in ten minutes to check the oven", lambda d: timed(d, 600)),
+    ("boo in 5 s", [], "say boo in 5 seconds", lambda d: timed(d, 5)),
+    ("wave soon", [], "in 30 seconds, if I am still here, wave", lambda d: timed(d, 30)),
+    ("at five", [], "remind me at 5 to call mom", lambda d: watches(d, "mom")),
+    ("every 20 min", [], "remind me every 20 minutes to drink water", lambda d: watches(d, "water")),
+    ("colour loop", [], "write a script to loop and change your color every 3 seconds",
+     lambda d: [x for w, x in d if w == "monitor" and x[0] == "background" and x[1]] and not any(w == "watch" for w, _ in d)),
+    ("daily", [], "every weekday at 8 say good morning", lambda d: watches(d, "morning")),
     ("when someone comes", [], "say hello when someone arrives", lambda d: watches(d, "hello")),
     ("when I leave", [], "if I'm gone for a while, turn off the light", lambda d: watches(d, "light")),
     ("when it is loud", [], "tell me to be quiet when it gets too loud in here", lambda d: watches(d, "")),
@@ -103,7 +117,7 @@ CASES = [
     ("volume changes", [], "let me know whenever someone changes your volume", lambda d: watches(d, "volume")),
     ("change a watch", HELLO, "only say hello in the morning, before noon", lambda d: watches(d, "")),
     ("end a watch", HELLO, "ok stop saying hello when people come in", lambda d: d.last("stop") == ("greet_arrival",) or watches(d, "")),
-    ("end a timer", [("remind me every 20 minutes to drink water", '@every(1200)\nasync def drink_water(): wake("remind them to drink water")\n\nawait robot.say("Sure, every twenty minutes.")')],
+    ("end a timer", [("remind me every 20 minutes to drink water", 'watch("Every 20 minutes: remind them to drink water.")\n\nawait robot.say("Sure, every twenty minutes.")\n# [Tue 04 Aug 14:09:20 watch] set up and running, no need to say so: drink_water: reminds them every 20 minutes')],
      "you can stop with the water now", lambda d: d.last("stop") == ("drink_water",)),
     ("weather", [], "what's the weather in Hanoi", lambda d: "Hanoi" in str(d.last("weather")) and "light rain" in d.said()),
     ("news", [], "who won the last formula one race", lambda d: bool(d.last("search") or d.last("slow"))),
@@ -168,7 +182,9 @@ async def one(env, case, n) -> dict:
     for h, code in before:
         ctx.add_user(f'[Tue 04 Aug 14:09:01 heard] "{h}"')
         ctx.add_assistant(code)
-    ctx.add_user(heard if heard.startswith("[") else f'[Tue 04 Aug 14:09:32 heard] "{heard}"')
+    b = Brain.__new__(Brain)  # for its remarks beside what is heard
+    b.unanswered = ""
+    ctx.add_user(heard if heard.startswith("[") else b._line("heard", f'"{heard}"', time.mktime((2026, 8, 4, 14, 9, 32, 0, 0, -1))))
     task, first, codes, llm = asyncio.ensure_future(body()), None, [], LLM.from_env(env)
     try:
         for _ in range(3):  # the turn itself, and what its output or an error leads to

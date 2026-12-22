@@ -17,7 +17,10 @@ In the brain's code (the same persistent namespace as its steps):
 note(text) appends to the brain's context without waking it (low priority).
 wake(text) wakes the brain to decide the next step (high priority).
 A monitor defined again with the same name replaces the old one; stop("name") ends it.
-Those with @on are written by the slow model (watch.py): the fast one says in words what it wants.
+All of these are written by the slow model (watch.py): the fast one says in words what it wants. Itself it has only
+after(seconds, "what to do then"): a message it gets back at that time; and for what goes on from now on,
+    @background("changes the colour every 3 s, until they say stop")     # the note is for itself, later
+    async def colours(): while True: ...
 One that wakes, speaks or moves too often is stopped, and the brain is told.
 Sources are saved, so monitors come back after a restart or a compaction.
 """
@@ -27,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import contextvars
 import datetime as dt
+import inspect
 import json
 import os
 import re
@@ -38,9 +42,22 @@ from typing import Any, Callable
 
 CURRENT = contextvars.ContextVar("monitor", default="brain")
 MAY_WATCH = contextvars.ContextVar("may_watch", default=True)  # False in the fast brain's own turns
+LOOP: contextvars.ContextVar = contextvars.ContextVar("loop", default=None)  # the @background this code runs in
 ACTED: set[str] = set()  # monitors that woke the brain, spoke or moved during their present run
 MOST_A_MINUTE = 6  # on the same news over and over: it runs away
 MOST_NEWS_A_MINUTE = 20  # each time on something new: people do play with the light
+
+
+MOST_BACKGROUND = 5  # loops at a time
+SOON_S = 60  # a wait this short is a promise for a moment: it cuts in, and comes a second early, as the first sound takes one
+
+
+class Name(str):
+    """What after(...) gives back; awaiting it does no harm."""
+
+    def __await__(self):
+        return self
+        yield
 
 
 def acted() -> None:
@@ -50,7 +67,7 @@ def acted() -> None:
 @dataclass
 class Monitor:
     name: str
-    kind: str  # on | every | cron
+    kind: str  # on | every | cron | at | background
     spec: Any
     fn: Callable
     source: str = ""
@@ -122,39 +139,100 @@ class Monitors:
     # ---- the API the brain's code sees ------------------------------------
     def api(self) -> dict:
         return {"on": self.on, "every": self.every, "cron": self.cron, "after": self.after,
-                "at": self.at, "stop": self.stop_told,
+                "at": self.at, "background": self.background, "stop": self.stop_told,
                 "wake": self.wake,
                 "note": lambda text: self.emit("low", CURRENT.get(), str(text)),
                 "latest": self.latest, "monitors": self.listing}
 
     def wake(self, text: str, interrupt: bool = False) -> None:
         acted()
+        if m := LOOP.get():
+            if self.all.get(m.name) is not m:
+                return  # stopped, and not gone yet
+            now = time.monotonic()
+            m.acts = [a for a in m.acts if now - a[0] < 60] + [(now, "")]
+            m.acted, m.last_acted = m.acted + 1, time.time()
+            if len(m.acts) > MOST_A_MINUTE:
+                self.emit("high", "error", f"{m.name}, in the background, woke you {len(m.acts)} times within a minute and was stopped: "
+                                           "tell them in one sentence, and ask whether they still want it")
+                self.stop(m.name)
+                return
         self.emit("urgent" if interrupt else "high", CURRENT.get(), str(text))
 
     def latest(self, topic: str, max_age_s: float | None = None):
         m = self.bus.latest(topic, None if max_age_s is None else int(max_age_s * 1000))
         return m.data if m else None
 
+    def background(self, note: str):
+        """A function that goes on beside everything else, from now until it ends or is stopped."""
+        if not isinstance(note, str) or not note.strip():
+            raise ValueError('leave yourself a note: @background("what it does, and until when")')
+
+        def start(fn):
+            if not inspect.iscoroutinefunction(fn):
+                raise ValueError(f"{getattr(fn, '__name__', fn)} never waits, so nothing else could run: async def, with await robot.sleep(...) in its loop")
+            going = [n for n, m in self.all.items() if m.kind == "background" and n != fn.__name__]
+            if len(going) >= MOST_BACKGROUND:
+                raise ValueError(f"{len(going)} run in the background already, stop one first: {', '.join(going)}")
+            if fn.__name__ in self.builtin:
+                raise ValueError(f"{fn.__name__} is built in and stays: take another name")
+            self._add(Monitor(fn.__name__, "background", note.strip()[:300], fn))
+
+            async def started(*_, **__):
+                """It runs already: calling it as well changes nothing."""
+            started.__name__ = fn.__name__
+            return started
+        return start
+
     def on(self, *topics: str):
-        if not MAY_WATCH.get():
-            raise ValueError('you do not write @on yourself; say it in words: watch("what to watch for, and what to do then")')
+        self._slow_only("on")
         return lambda fn: self._add(Monitor(fn.__name__, "on", list(topics), fn))
 
+    @staticmethod
+    def _slow_only(what: str) -> None:
+        if not MAY_WATCH.get():
+            raise ValueError(f'you do not write @{what} yourself; say it in words: watch("when, and what to do then"). '
+                             'Only a wait is yours: after(seconds, "what to do then")')
+
     def every(self, seconds: float):
+        self._slow_only("every")
         return lambda fn: self._add(Monitor(fn.__name__, "every", float(seconds), fn))
 
     def cron(self, expr: str):
+        self._slow_only("cron")
         Cron(expr)  # validate now, so a bad expression fails in the brain's step
         return lambda fn: self._add(Monitor(fn.__name__, "cron", expr, fn))
 
-    def after(self, seconds: float):
-        """One shot, `seconds` from now; then the monitor is gone."""
-        due = time.time() + float(seconds)
+    def after(self, seconds: float, message: str = "", name: str = ""):
+        """One shot, `seconds` from now; then the monitor is gone. With a message: the fast brain's own timer."""
+        seconds = float(seconds)
+        due = time.time() + seconds
+        if message:
+            return self._remind(due - (1 if 2 <= seconds <= SOON_S else 0), str(message), seconds <= SOON_S, name)
+        if not MAY_WATCH.get():
+            raise ValueError('write it as after(seconds, "what to do then"), no function')
         return lambda fn: self._add(Monitor(fn.__name__, "at", due, fn))
+
+    def _remind(self, due: float, message: str, soon: bool, name: str) -> Name:
+        words = re.findall(r"[a-z0-9]+", (name or message).lower())
+        base = name = re.sub(r"^(?=\d|$)", "t_", "_".join(words[:5]))
+        n = 1
+        while name in self.builtin or name in self.all and message not in self.all[name].source:
+            n += 1
+            name = f"{base}_{n}"
+
+        async def fn():
+            self.wake(message, interrupt=soon)
+        fn.__name__ = name
+        self._add(Monitor(name, "at", due, fn))
+        self.set_source(name, f'@after(0)\nasync def {name}():\n    wake({message!r}, interrupt={soon})')
+        self.emit("low", "timer", f"{name} is set for {time.strftime('%a %d %b %H:%M:%S', time.localtime(due))}")
+        return Name(name)
 
     def at(self, when: str):
         """One shot at a local time: "17:30" (today, or tomorrow if past) or
         "2026-12-24 08:00"."""
+        self._slow_only("at")
         now = dt.datetime.now()
         if isinstance(when, (int, float, dt.datetime)):
             t = when if isinstance(when, dt.datetime) else dt.datetime.fromtimestamp(when)
@@ -196,7 +274,7 @@ class Monitors:
 
     def shown(self, wishes: dict[str, str]) -> list[dict]:
         """For the control page."""
-        return [{"name": m.name, "kind": m.kind, "spec": m.spec, "builtin": m.name in self.builtin, "wish": wishes.get(m.name, "")[:300],
+        return [{"name": m.name, "kind": m.kind, "spec": m.spec, "builtin": m.name in self.builtin, "wish": wishes.get(m.name, "").split("\n", 1)[0][:300],
                  "code": "" if m.name in self.builtin else m.source[:2000], "acted": m.acted, "last_acted": round(m.last_acted),
                  "since": round(m.started), "errors": m.errors, "last_error": m.last_error} for m in self.all.values()]
 
@@ -217,6 +295,7 @@ class Monitors:
 
     async def _call(self, m: Monitor, *args) -> None:
         CURRENT.set(m.name)
+        LOOP.set(None)
         ACTED.discard(m.name)
         try:
             m.fired += 1
@@ -262,6 +341,17 @@ class Monitors:
             finally:
                 for s in subs:
                     s.close()
+        elif m.kind == "background":
+            CURRENT.set(m.name)
+            LOOP.set(m)
+            m.fired += 1
+            try:
+                await m.fn()
+            except Exception as e:  # noqa: BLE001
+                self.emit("high", "result", f"error: {m.name}, which ran in the background, broke and is over: {type(e).__name__}: {e}"[:400])
+            if self.all.get(m.name) is m:
+                del self.all[m.name]
+                self._save()
         elif m.kind == "every":
             while True:
                 await asyncio.sleep(max(0.05, m.spec))

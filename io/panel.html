@@ -35,6 +35,12 @@ header button{background:var(--on);color:#fff}
 #doing pre{margin:4px 0 0;padding:10px;background:var(--soft);border-radius:8px;overflow:auto;font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace}
 #logs{background:var(--soft);display:flex;flex-direction:column;height:calc(100vh - var(--top,72px));position:sticky;top:var(--top,72px)}
 #bar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;align-items:center}#bar select{width:auto}#bar input{flex:1 1 130px;width:auto}
+#run{margin:0 16px 12px;background:var(--bg);border-radius:8px;height:min(36vh,320px);overflow:auto;flex:none;overscroll-behavior:contain}
+#run header{all:unset;display:flex;gap:12px;align-items:center;padding:10px 12px;position:sticky;top:0;left:0;background:var(--bg);font-size:14px}
+#run b{flex:1}#run .live{color:var(--teal)}#run .bad{color:var(--hot)}#run button{min-height:32px}
+#run ol{margin:0;padding:0 0 10px;list-style:none;font:13px/1.6 ui-monospace,"SF Mono",Menlo,monospace;width:max-content;min-width:100%}
+#run li{display:flex;padding-right:12px;white-space:pre}#run li i{font-style:normal;color:var(--dim);width:44px;padding-right:12px;text-align:right;flex:none}
+#run li[aria-current]{background:var(--sun);color:var(--on);font-weight:600}#run li[aria-current] i{color:var(--on)}#run li[aria-current] i::before{content:"▶ "}
 #log{flex:1;overflow:auto;margin:0;padding:0 16px 16px;font:13px/1.55 ui-monospace,"SF Mono",Menlo,monospace}
 #log div{display:grid;grid-template-columns:70px 62px minmax(0,1fr);gap:8px;white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 0}
 #log i{font-style:normal;color:var(--dim)}#log .heard{font-weight:700;margin-top:8px}#log .bad{color:var(--hot)}
@@ -77,6 +83,7 @@ header button{background:var(--on);color:#fff}
 <select id="view" aria-label="Show"><option value="talk">Conversation</option><option value="all">Everything</option><option value="bad">Problems</option></select>
 <select id="part" aria-label="Part"><option value="">All parts</option></select>
 <input type="text" id="find" placeholder="Find" aria-label="Find in the log"><button class="plain" id="pause" aria-pressed="false">Pause</button></div>
+<div id="run" tabindex="0" role="region" aria-label="Code running now"></div>
 <div id="log" tabindex="0" aria-label="Log lines"></div></div></main></div>
 <div id="toast" role="alert" hidden></div>
 <script>{
@@ -117,7 +124,8 @@ async function talk(what){const t=$('#text');if(!t.value.trim())return t.focus()
 
 const ago=t=>{const m=Math.round((Date.now()/1000-t)/60);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
 const plain=n=>{n=n.replace(/_/g,' ');return n[0].toUpperCase()+n.slice(1)};
-const when=m=>{if(m.kind==='at'){const d=new Date(m.spec*1000),t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const when=m=>{if(m.kind==='background')return'In the background: '+m.spec;
+  if(m.kind==='at'){const d=new Date(m.spec*1000),t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
     return 'Once, '+(d.toDateString()===new Date().toDateString()?'today':d.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'}))+' at '+t}
   if(m.kind==='every')return 'Every '+(m.spec>=3600&&m.spec%3600===0?m.spec/3600+' h':m.spec>=60?+(m.spec/60).toFixed(1)+' min':m.spec+' s');
   if(m.kind==='cron'){const[a,b,c,d,e]=m.spec.split(' ');const days={'*':'Every day','1-5':'Every weekday','0,6':'Every weekend','6,0':'Every weekend'}[e];
@@ -131,7 +139,7 @@ const fill=(id,items,empty)=>{const u=$(id),was=JSON.stringify(items);if(u.datas
     if(i.more)li.append(more(i.key,i.label,el(i.code?'pre':'small',i.more)));return li}):[el('li',empty)]));
   u.querySelectorAll('details').forEach(d=>d.open=open.has(d.dataset.k))};
 function doing(s){
-  const all=s.doing.monitors,acted=m=>m.kind==='at'?'':m.last_acted?`Last acted ${ago(m.last_acted)}, ${m.acted} time${m.acted===1?'':'s'} since the brain started`:'Has not acted since the brain started';
+  const all=s.doing.monitors,acted=m=>m.kind==='at'||m.kind==='background'?'':m.last_acted?`Last acted ${ago(m.last_acted)}, ${m.acted} time${m.acted===1?'':'s'} since the brain started`:'Has not acted since the brain started';
   const item=m=>({key:m.name,title:m.wish||plain(m.name),lines:[[when(m),acted(m)].filter(Boolean).join('. ')],bad:m.errors?`Failed ${m.errors} time${m.errors===1?'':'s'}: ${m.last_error}`:'',label:'Code',more:m.code,code:true});
   fill('#own',[...(s.doing.writing||[]).map(w=>({key:w,title:w,live:'The slow brain is writing this one',lines:[]})),...(all||[]).filter(m=>!m.builtin).map(item)],all?'Nothing yet. Try: “say hello when someone arrives”.':'The brain is not running.');
   fill('#builtin',(all||[]).filter(m=>m.builtin).map(item),'The brain is not running.');
@@ -171,6 +179,30 @@ $('#pause').onclick=e=>{paused=!paused;e.target.setAttribute('aria-pressed',paus
 function follow(){es?.close();es=new EventSource('/api/log');es.onopen=()=>{lines.length=0;$('#log').replaceChildren()};
   es.onmessage=m=>add(JSON.parse(m.data))}
 
+// ---- the code at work: what was left running, then the newest reply, each with its present line
+const blocks=new Map(),LABEL={running:'Running now',done:'Finished',cut:'Cut off here, someone spoke',failed:'Failed here'};
+function block(key,code){
+  let b=blocks.get(key);if(b&&b.code===code)return b;
+  const box=b?.box||el('section');b={code,box,head:el('header'),title:el('b'),line:0,rows:code.split('\n').map((t,i)=>{const li=el('li'),n=el('i',String(i+1));li.append(n,t||' ');return li})};
+  const list=el('ol');list.append(...b.rows);b.head.append(b.title);box.replaceChildren(b.head,list);blocks.set(key,b);return b}
+function point(b,line,box){if(b.line===line)return;b.rows[b.line-1]?.removeAttribute('aria-current');b.line=line; // follows it, unless someone is reading
+  const r=b.rows[line-1];if(!r)return;
+  r.setAttribute('aria-current','true');if(!box.matches(':hover,:focus-within')){const y=r.offsetTop-box.offsetTop;if(y<box.scrollTop+48||y>box.scrollTop+box.clientHeight-40)box.scrollTop=y-box.clientHeight/2}}
+function running(d){
+  const box=$('#run'),keep=new Set(),shown=[],lines=[];
+  for(const l of d.loops){const b=block(l.id,l.code);keep.add(l.id);shown.push(b.box);const s=Math.round(Date.now()/1000-l.since);
+    b.title.className='live';b.title.textContent=`${l.name} keeps running, ${s<60?s+' s':Math.round(s/60)+' min'} so far`;b.head.title=l.note||'';
+    if(!b.stop){b.stop=el('button','Stop','plain');b.stop.onclick=()=>quiet(send('do',{what:'stop',id:l.id,name:l.name}));b.head.append(b.stop)}
+    lines.push([b,l.line])}
+  if(d.reply){const b=block('reply',d.reply.code);keep.add('reply');shown.unshift(b.box);const s=d.reply.state;
+    b.title.className=s==='running'?'live':s==='failed'?'bad':'';b.title.textContent=LABEL[s]+(d.reply.error?': '+d.reply.error:'');
+    lines.push([b,d.reply.line||0])}
+  for(const k of[...blocks.keys()])if(!keep.has(k))blocks.delete(k);
+  if(!shown.length)shown.push(blocks.empty||=el('header','No code has run yet.'));
+  if(shown.length!==box.children.length||shown.some((s,i)=>box.children[i]!==s))box.replaceChildren(...shown);
+  for(const[b,n]of lines)point(b,n,box)}
+async function watchCode(){if(!document.hidden)try{running(await api('running'))}catch{}if(!$('#app').hidden)setTimeout(watchCode,350)}
+
 async function start(){
   const o=await api('options');
   $('#login').hidden=true;$('#app').hidden=false;
@@ -185,7 +217,7 @@ async function start(){
     r.onclick=()=>{if(r.textContent==='Restart'){r.textContent='Sure?';setTimeout(()=>r.textContent='Restart',3000)}else{r.textContent='Restart';quiet(send('do',{what:'restart',part:p}))}};
     li.append(b,s,r);return li}));
   const size=()=>document.documentElement.style.setProperty('--top',$('header').offsetHeight+'px');size();new ResizeObserver(size).observe($('header'));
-  poll();follow()}
+  poll();follow();watchCode()}
 (async()=>{const c=new URLSearchParams(location.hash.slice(1)).get('code');
   if(c){history.replaceState(null,'','/');try{await api('login',{code:c})}catch(e){toast(e.message)}}
   try{await start()}catch(e){if($('#login').hidden)toast(e.message)}})();

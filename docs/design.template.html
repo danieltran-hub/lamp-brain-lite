@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lite brain design</title>
-<meta name="claude:search" content="Design of the lite brain for a robot desk lamp: an architecture diagram of senses, monitors, one fast LLM, actions and a slow second brain, how the two brains talk, the timing of one spoken turn, the layout of the LLM request, and the full system and memory prompts with copy buttons. Sunny yellow header, large labelled diagram. Also: robot agent architecture, system prompt reference.">
+<meta name="claude:search" content="Design of the lite brain for a robot desk lamp: an architecture diagram of senses, monitors, one fast LLM, actions and a slow second brain, how monitors are written and tried, how the two brains talk, the timing of one spoken turn, the layout of the LLM request, and the full system and memory prompts with copy buttons. Sunny yellow header, large labelled diagram. Also: robot agent architecture, system prompt reference.">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--sun:light-dark(#ffd02e,#f2c019);--on:#201c10;--bg:light-dark(#fff,#1c2422);--ink:light-dark(#201c10,#f3f1e6);--soft:light-dark(#eef3f1,#27312e);--teal:light-dark(#0b6b63,#6fd0c3);--hot:light-dark(#c8321f,#ff8a73);--line:light-dark(#c9d3cf,#46534f)}
@@ -37,6 +37,7 @@ pre{font-size:13px;line-height:1.55;margin:0;padding:18px;background:var(--bg);b
 button{font:500 16px Rubik,sans-serif;min-height:44px;padding:0 18px;border:0;border-radius:6px;background:var(--teal);color:var(--bg);cursor:pointer}
 button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 li{margin-block:4px}.stack4 li{margin:0}
+.gap{margin-top:26px}.n{white-space:nowrap}section>h3{max-width:1200px;margin-inline:auto}
 @media(max-width:600px){.time div,.stack4 li{grid-template-columns:minmax(0,1fr)}}
 table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,td{text-align:left;padding:10px 14px 10px 0;border-top:1px solid var(--line);vertical-align:top}th{border:0;font-size:14px}
 .three li:last-child{background:var(--teal);color:var(--bg)}
@@ -45,7 +46,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <h1>A fast brain that writes code as it thinks, and a slow one it can ask</h1>
 <p>Senses become events, events become turns, and each turn is Python that starts running before the model has finished writing it. Work that takes time goes to a second brain, and its answer comes back as one more event.</p>
 <figure><div class="scroll">
-<svg viewBox="0 0 1200 750" role="img" aria-label="Senses feed monitors, monitors raise events at three priorities into one messages array, the LLM streams Python to a step runner, which drives voice, body and light, looks things up, creates new monitors, and hands long jobs to a slow brain whose progress and results return through the monitors" font-family="Rubik,system-ui,sans-serif" fill="currentColor">
+<svg viewBox="0 0 1200 750" role="img" aria-label="Senses feed monitors, monitors raise events at three priorities into one messages array, the LLM streams Python to a step runner, which drives voice, body and light, looks things up, sets timers, passes wishes to a monitor writer that tries each one before it goes live, and hands long jobs to a slow brain whose progress and results return through the monitors" font-family="Rubik,system-ui,sans-serif" fill="currentColor">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#201c10"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#b3200f"/></marker></defs>
 <g font-size="17" font-weight="700"><text x="20" y="28">Senses</text><text x="250" y="28">What wakes it</text><text x="545" y="28">Context</text><text x="800" y="28">Brain</text><text x="1030" y="28">Actions</text></g>
 <g fill="#fff">
@@ -54,6 +55,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <rect x="545" y="46" width="180" height="52"/><rect x="545" y="102" width="180" height="52"/><rect x="545" y="158" width="180" height="86"/>
 <rect x="1030" y="142" width="150" height="54" rx="6"/><rect x="1030" y="212" width="150" height="54" rx="6"/><rect x="1030" y="282" width="150" height="54" rx="6"/>
 <rect x="545" y="500" width="180" height="66" rx="6"/><rect x="1030" y="380" width="150" height="66" rx="6"/></g>
+<rect x="250" y="556" width="200" height="66" rx="6" fill="#0b6b63"/>
 <rect x="800" y="640" width="380" height="90" rx="6" fill="#0b6b63"/>
 <rect x="250" y="380" width="180" height="66" rx="6" fill="#0b6b63"/>
 <rect x="545" y="248" width="180" height="64" fill="#201c10"/>
@@ -61,14 +63,14 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <rect x="800" y="212" width="150" height="100" rx="6" fill="#201c10"/>
 <g font-size="15" font-weight="500">
 <text x="34" y="70">voice-io</text><text x="34" y="140">touch, pet</text><text x="34" y="210">ears</text><text x="34" y="280">wake word, air</text><text x="34" y="408">camera-io</text>
-<text x="264" y="72">Monitors</text><text x="264" y="408" fill="#fff">life</text>
+<text x="264" y="72">Monitors</text><text x="264" y="408" fill="#fff">life</text><text x="264" y="584" fill="#fff">Monitor writer</text>
 <text x="558" y="69">System prompt</text><text x="558" y="125">Memory</text><text x="558" y="181">Turns so far</text><text x="558" y="275" fill="#fff">This event</text>
 <text x="814" y="76" fill="#fff">One LLM</text><text x="814" y="240" fill="#fff">Step runner</text>
 <text x="1044" y="166">Voice</text><text x="1044" y="236">Body</text><text x="1044" y="306">Light</text><text x="558" y="528">Idle: remember</text><text x="1044" y="408">Look up</text><text x="816" y="668" fill="#fff">Slow brain</text></g>
 <g font-size="13">
 <text x="34" y="89">speech to text</text><text x="34" y="159">head pads</text><text x="34" y="229">sudden sounds</text><text x="34" y="299">pai-name, pai-air</text><text x="34" y="428">last 8 s, in memory</text>
-<text x="264" y="91">small Python functions</text><text x="264" y="118">heard</text><text x="264" y="139">touched</text><text x="264" y="160">presence</text><text x="264" y="181">sudden</text><text x="264" y="202">reminders</text><text x="264" y="223">moment</text><text x="264" y="244">slow brain</text><text x="264" y="272">+ any it writes itself:</text><text x="264" y="291">topics, timers, cron</text>
-<text x="264" y="428" fill="#fff">mood, presence</text>
+<text x="264" y="91">small Python functions</text><text x="264" y="118">heard</text><text x="264" y="139">touched</text><text x="264" y="160">presence</text><text x="264" y="181">sudden</text><text x="264" y="202">reminders</text><text x="264" y="223">moment</text><text x="264" y="244">slow brain</text><text x="264" y="272">+ what people ask for:</text><text x="264" y="291">timers, watches</text>
+<text x="264" y="428" fill="#fff">mood, presence</text><text x="264" y="605" fill="#fff">DeepSeek writes, tries it</text>
 <text x="558" y="87">persona, rules, API</text><text x="558" y="143">facts, summary, monitors</text><text x="558" y="200">events (user)</text><text x="558" y="219">code (assistant)</text><text x="558" y="295" fill="#fff">+ frames, shown once</text>
 <text x="814" y="97" fill="#fff">qwen4-35b-a3b</text><text x="814" y="117" fill="#fff">thinking off</text>
 <text x="814" y="261" fill="#fff">runs each line</text><text x="814" y="280" fill="#fff">once it is whole;</text><text x="814" y="299" fill="#fff">speech even sooner</text>
@@ -81,7 +83,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <path d="M340 380V316"/><path d="M180 413H246"/>
 <path d="M100 446V480H635V316"/>
 <path d="M850 312V350H725 675V316"/>
-<path d="M875 312V590H236V302H246"/>
+<path d="M875 312V590H454"/><path d="M250 590H236V302H246"/>
 <path d="M925 312V413H1026"/><path d="M900 312V636"/><path d="M800 685H490V330H400V316"/>
 <path d="M725 533H765V128H729"/></g>
 <path d="M430 118H526V261H541" stroke="#b3200f" stroke-width="4" fill="none" marker-end="url(#r)"/>
@@ -89,10 +91,10 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <text x="438" y="108" fill="#8f1608">urgent: cuts in</text><text x="438" y="200">high: next</text><text x="438" y="291">low: note</text>
 <text x="885" y="176">Python, streamed</text><text x="350" y="352">free moment</text><text x="184" y="404">motion</text>
 <text x="250" y="473">see(): 1 to 9 frames, in time order</text><text x="775" y="369">print(), errors</text>
-<text x="250" y="584">new monitors, kept across restarts</text>
+<text x="505" y="584">watch("in words"). Timers go straight in.</text>
 <text x="910" y="622">slow.ask(), steer(), stop()</text><text x="505" y="676">progress: low. Result: high.</text></g>
 </svg></div>
-<figcaption>Urgent is a person speaking, and it stops the lamp mid-sentence. High waits for the current turn to end, unless the lamp is only doing something of its own. Low adds a line for next time. The slow brain is reached only by messages, like any other part of the lamp.</figcaption></figure>
+<figcaption>Urgent is a person speaking, and it stops the lamp mid-sentence. High waits for the current turn to end, unless the lamp is only doing something of its own. Low adds a line for next time. Monitors are kept across restarts. The slow brain is reached only by messages, like any other part of the lamp.</figcaption></figure>
 </header>
 
 <section>
@@ -106,30 +108,31 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <p>The order is chosen for caching: whatever changes least comes first, and nothing above the last block is rewritten between compactions.</p>
 <ol class="stack4">
 <li><b>System block 1<span>@@PTOK@@ tokens, frozen</span></b><div>Persona, how to reply, own-time rules, the <code>robot</code> API, monitors and topics. Full text below.</div></li>
-<li><b>System block 2<span>frozen until the next compaction</span></b><div><code># What you remember</code> numbered facts. <code># Earlier (summary)</code> at most 80 words. <code># Running in your kernel now</code> source of every live monitor.</div></li>
-<li><b>Messages<span>only ever appended</span></b><div>User turns are event lines. Assistant turns are the code it ran. A free moment that ended in <code>pass</code> is removed, so idle time does not fill the context.</div></li>
+<li><b>System block 2<span>frozen until the next compaction</span></b><div><code># What you remember</code> numbered facts. <code># Earlier (summary)</code> at most 80 words. <code># Running in your kernel now</code> what people asked for, headed as its schedule, then the built-in monitors, each with its source.</div></li>
+<li><b>Messages<span>only ever appended</span></b><div>User turns are event lines, each with the day, date and time. Assistant turns are the code it ran. A free moment that ended in <code>pass</code> is removed, so idle time does not fill the context.</div></li>
 <li><b>Newest user message<span>the only new part</span></b><div>Waiting notes, then the event, then camera frames as separate images. The frames go with this one request and are never stored.</div></li>
 </ol>
 <div class="two">
 <div><h3>Someone asks</h3><pre>user
-[12:51:02 heard] "what am I doing right now?"
+[Tue 22 Dec 12:51:02 heard] "what am I doing
+right now?" (to you)
 
 assistant
 robot.say("Let me take a peek!"); await robot.see(3)
 
 user
-[12:51:03 result] you looked: 6 pictures, oldest
-first, from 3.0 s ago to 0.0 s ago (shown this once)
+[Tue 22 Dec 12:51:03 result] you looked: 6
+pictures, oldest first, from 3.0 s ago to 0.0 s ago (shown this once)
 + 6 images
 
 assistant
 await robot.say("You are stretching your arm up
 towards the ceiling.")
-robot.gesture("curious")</pre><p>From the simulator, with drawn frames.</p></div>
+robot.gesture("curious")</pre><p>From the simulator, with drawn frames. <code>(to you)</code> marks words typed on the control page or said after the wake word.</p></div>
 <div><h3>Nobody asks</h3><pre>user
-[12:53:27 presence] someone is here now
-[12:53:32 moment] a free moment: someone just came
-into view after a while away. You feel lively,
+[Tue 22 Dec 12:53:27 presence] someone is here now
+[Tue 22 Dec 12:53:32 moment] a free moment:
+someone just came into view after a while away. You feel lively,
 content; someone is here
 (your own time: do one small thing you have not just
 done, or `pass`. You may speak: yes, one short line.
@@ -145,13 +148,39 @@ await robot.say("Welcome back.")</pre><p>From the real lamp, on its own.</p></di
 </section>
 
 <section>
-<h2>Three speeds of thinking</h2>
+<h2>Four speeds of thinking</h2>
 <p>The fast model answers people. Anything it cannot know or do in one breath goes elsewhere, and it stays free to talk meanwhile.</p>
 <ol class="stack4 three">
 <li><b>Answer now<span>first code in about 0.3 s</span></b><div>qwen4-35b-a3b, self-hosted. Talk, moves, light, reminders. A person can always cut in.</div></li>
 <li><b>Look it up<span>1.2 to 1.6 s for a full answer</span></b><div><code>web.search()</code> through the production relay, <code>weather()</code> from Open-Meteo. It says "let me check" first, and the results give it the next turn.</div></li>
+<li><b>Watch for it<span>about 26 s, 2 to 70 s</span></b><div><code>watch()</code> passes a wish to DeepSeek, which writes the monitor. Nobody waits: the fast brain has already said yes.</div></li>
 <li><b>Hand it over<span>10 s to many minutes</span></b><div><code>slow.ask()</code> to a long-lived Hermes agent on DeepSeek, for research, code, comparisons and plans.</div></li>
 </ol>
+</section>
+
+<section class="soft">
+<h2>Watches are written slowly and tried first</h2>
+<p>"Say hello when someone arrives" looks easy, but that topic repeats every second: the fast model's own version would have said hello 1,801 times in half an hour. So it only passes the wish on, in words.</p>
+<ol class="stack4 steps">
+<li><b>Wish</b><div><code>watch("When someone arrives after being away: greeting gesture and say 'Hello!'.")</code></div></li>
+<li><b>Write</b><div>DeepSeek, with thinking, writes the monitor and the stories it must pass. If it does not answer, the fast model stands in.</div></li>
+<li><b>Try</b><div>In a separate process, on a clock that jumps: 30 minutes where nothing changes, then the stories. What went wrong goes back to the writer, three tries in all.</div></li>
+<li><b>Live</b><div>It is installed and kept across restarts, and the fast brain gets a note with its name. If no version passes, the lamp says it does not work.</div></li>
+</ol>
+<h3 class="gap">Ten wishes, twice each, judged by stories the writer had not seen</h3>
+<div class="time" id="wr"></div>
+</section>
+
+<section>
+<h2>A small model follows what stands beside the event</h2>
+<p>A rule far up in the prompt loses to the conversation: the model copies what it did before, mistakes too. So the code adds a short line next to the event when it matters. Replayed with the real model, before and after, 22 December.</p>
+<div class="scroll"><table><thead><tr><th>What went wrong</th><th>What the code does now</th><th>Before</th><th>After</th></tr></thead><tbody>
+<tr><td>"Turn off the colour notice" stopped another monitor: it had never seen the new one's name</td><td>The note names each new watch, and <code>stop()</code> reports what it stopped</td><td class="n">0 of 16</td><td class="n"><b>16 of 16</b></td></tr>
+<tr><td>Having refused "whenever the light changes…" once, it refused again</td><td>Such a wish arrives with: not yours to judge, call <code>watch()</code></td><td class="n">3 of 6</td><td class="n"><b>6 of 6</b></td></tr>
+<tr><td>Someone typed to it and it stayed silent, then copied its own silence</td><td>If it passes on words meant for it, it is asked again at once</td><td class="n">1 of 8</td><td class="n"><b>8 of 8</b></td></tr>
+<tr><td>"Any schedule today?" missed the reminder that was set</td><td>Timers and watches stand under "Your schedule"</td><td class="n">about 16 of 24</td><td class="n"><b>24 of 24</b></td></tr>
+<tr><td>At 16:54 it said "six fifty four"</td><td>The clock time is written beside the question, and <code>clock()</code> fills it in</td><td class="n">often wrong</td><td class="n"><b>12 of 12</b></td></tr>
+</tbody></table></div>
 </section>
 
 <section class="soft">
@@ -175,6 +204,28 @@ await robot.say("Welcome back.")</pre><p>From the real lamp, on its own.</p></di
 </section>
 
 <section>
+<h2>One map says which poses are safe</h2>
+<p>There is no fixed box per joint. The production repo's five-joint map, laid on this lamp's own folded arm, knows which poses hit the lamp, hit the table or tip it over. The body asks it about every goal and holds the last good pose if the answer is no. The servos' own ends and the stops for force, heat, stalls and a hand remain.</p>
+<div class="scroll"><table><thead><tr><th>Joint</th><th>Reached on ee17, in degrees from standing</th><th>Stopped by</th></tr></thead><tbody>
+<tr><td>Base turn</td><td>103 right, 96 left</td><td>as far as asked; the map</td></tr>
+<tr><td>Head tilt</td><td>95 and 106</td><td>as far as asked</td></tr>
+<tr><td>Head nod</td><td>22 up, 70 down</td><td>not tried higher; the map</td></tr>
+<tr><td>Shoulder</td><td>18 up, 24 down</td><td>the map, tipping</td></tr>
+<tr><td>Elbow</td><td>58 and 40</td><td>the map, tipping</td></tr>
+</tbody></table></div>
+<p class="gap">The map does not know the cable, and its weights are estimates from an earlier model.</p>
+</section>
+
+<section class="soft">
+<h2>The control page shows what it is up to</h2>
+<p>A page on the lamp itself, behind a code. It is for looking and for settings; the lamp needs none of it to run.</p>
+<div class="two">
+<div><h3>What you see</h3><ul><li>Watches and timers people asked for, in their own words: when each last acted, its errors, its code.</li><li>Watches still being written.</li><li>The one job the slow brain works on now, and its latest step.</li><li>The live log of every part.</li></ul></div>
+<div><h3>What you can change</h3><ul><li>Volume, voice, speed, steadiness, language, microphone.</li><li>Light, liveliness, quiet hours, how often it speaks unasked.</li><li>Type to the lamp, make it say exact words, stop it talking, restart a part.</li></ul></div>
+</div>
+</section>
+
+<section>
 <h2>Separate frames beat one tiled picture</h2>
 <p>Thirty drawn scenes per format: someone arriving, leaving, waving, coming closer, or a ball falling. Tiling saved few tokens and sometimes turned leaving into waving. The lamp sends 4 frames in its own time and 6 when it chooses to look.</p>
 <div class="time" id="fr"></div>
@@ -184,8 +235,8 @@ await robot.say("Welcome back.")</pre><p>From the real lamp, on its own.</p></di
 <h2>The system prompt</h2>
 <p>Each rule is there because the model got it wrong without it, or because it buys speed.</p>
 <div class="two">
-<div><h3>Rules that buy speed</h3><ul><li>Reply with code only, as text. This gateway sends tool-call arguments in one piece, text word by word.</li><li>First statement is speech, so sound starts while the rest is still being written.</li><li>Literal words before values: the lamp talks while the value loads.</li></ul></div>
-<div><h3>Rules that fix behaviour</h3><ul><li>Promises need a monitor in the same reply. It used to say "okay" and do nothing.</li><li>Asked "can you dance?", dance. It used to list the dances.</li><li>Scraps and overheard talk get <code>pass</code>. It used to answer "And" with "And what?"</li></ul></div>
+<div><h3>Rules that buy speed</h3><ul><li>Reply with code only, as text. This gateway sends tool-call arguments in one piece, text word by word.</li><li>First statement is speech, so sound starts while the rest is still being written.</li><li>Literal words before values: the lamp talks while the value loads.</li><li>Each sentence of a story waits for the one before, so movements stay in place. What follows the last sentence starts along with it.</li></ul></div>
+<div><h3>Rules that fix behaviour</h3><ul><li>Promises need a timer or a <code>watch()</code> in the same reply. It used to say "okay" and do nothing.</li><li>Asked "can you dance?", dance. It used to list the dances.</li><li>Scraps and overheard talk get <code>pass</code>. It used to answer "And" with "And what?" Words typed or said after its name are always answered.</li></ul></div>
 </div>
 <div class="top"><h3>brain/prompt.py</h3><button id="c1" data-for="p1">Copy prompt</button></div>
 <pre id="p1">@@PROMPT@@</pre>
@@ -204,13 +255,14 @@ await robot.say("Welcome back.")</pre><p>From the real lamp, on its own.</p></di
 <h2>Limits enforced in code, not in the prompt</h2>
 <div class="two">
 <div><h3>For people</h3><ul><li>Unprompted remarks: one an hour, only with someone there, never 22:00 to 07:00.</li><li>The microphone closes after 8 to 10 s of silence, and after 20 s whatever happens.</li><li>The privacy slide shuts the camera and clears its frames.</li><li>"Stop moving by yourself" is remembered across restarts.</li></ul></div>
-<div><h3>For the model</h3><ul><li>No cap on calls. A free moment comes every 30 to 90 s with company, every 2 to 5 minutes alone.</li><li>Ten follow-up turns in a row at most, only to end an error loop.</li><li>No free moments in the quiet hours, or after 30 minutes with nobody there.</li><li>The slow brain runs boxed in: no keys, camera, microphone, motors, bus or local network. Commands Hermes flags as risky are refused.</li><li>A slow job is stopped after 60 minutes. One cut off by a restart is reported as failed, never repeated.</li></ul></div>
+<div><h3>For the model</h3><ul><li>No cap on calls. A free moment comes every 30 to 90 s with company, every 2 to 5 minutes alone.</li><li>Ten follow-up turns in a row at most, and a line that already ran for the same event is not run again.</li><li>A monitor that acts more than 6 times a minute on the same news, or 20 on new news, is stopped and goes back to DeepSeek.</li><li>No free moments in the quiet hours, or after 30 minutes with nobody there.</li><li>The slow brain runs boxed in: no keys, camera, microphone, motors, bus or local network. Commands Hermes flags as risky are refused.</li><li>A slow job is stopped after 60 minutes. One cut off by a restart is reported as failed, never repeated.</li></ul></div>
 </div>
 </section>
 <script>{
 const row=(l,v,w,h)=>`<div${h?' class="hot"':''}><span>${l}</span><div class="bar" style="display:flex;border:0;padding:0"><i style="width:${w}%"></i><b>${v}</b></div></div>`;
 document.getElementById('time').innerHTML=[['Event reaches the LLM','under 1 ms',.4],['First token of code','304 ms',27],['First words sent to speech','306 ms',27.2],['First sound','about 893 ms',79,1]].map(r=>row(...r)).join('');
 document.getElementById('fr').innerHTML=[['6 separate frames, 588 tokens','30 of 30',80,1],['9 separate frames, 834 tokens','30 of 30',80],['9 tiled 3 by 3, 766 tokens','29 of 30',77.3],['6 tiled 3 by 2, 556 tokens','27 of 30',72],['4 tiled 2 by 2, 406 tokens','26 of 30',69.3]].map(r=>row(...r)).join('');
+document.getElementById('wr').innerHTML=[['DeepSeek Flash, thinking','20 of 20, median 26 s',62,1],['qwen4, the stand-in','14 of 20, median 2 s',43.4]].map(r=>row(...r)).join('');
 document.getElementById('mem').innerHTML=[['DeepSeek Flash, thinking, new prompt','44 of 45, 18 to 22 s',62,1],['qwen4, new prompt','41 of 45, about 2 s',57.8],['qwen4, old prompt','34 of 45, about 2 s',47.9]].map(r=>row(...r)).join('');
 document.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{const t=b.textContent;try{await navigator.clipboard.writeText(document.getElementById(b.dataset.for).textContent);b.textContent='Copied'}catch{b.textContent='Select the text to copy'}setTimeout(()=>b.textContent=t,1600)}));
 }</script></body></html>

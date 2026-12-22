@@ -85,6 +85,12 @@ Answer with JSON only:
  "cannot": "only if no topic can tell it, or the wish is unclear: why, in one plain sentence; then leave the rest empty"}"""
 
 
+def with_words(what: str, words: str) -> str:
+    """The fast brain leaves things out ("the next time" becomes "when"): what was really said goes along."""
+    return (f"{what}\n(What they said, word for word: {words}. Make only what is described above; but how often, when and until when "
+            "is as THEY said it: \"the next time\", or something they are about to do now, is once, then it ends.)") if words else what
+
+
 class Watcher:
     def __init__(self, bus, emit, monitors, deep, spare, install, file: Path, log=print):
         self.bus, self.emit, self.monitors, self.install, self.file, self.log = bus, emit, monitors, install, file, log

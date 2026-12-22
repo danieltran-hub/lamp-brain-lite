@@ -33,6 +33,48 @@ class WebTests(unittest.TestCase):
         f.write_text("k")
         web.CREDENTIAL = str(f)
 
+    def test_the_same_again_is_not_fetched_again(self):
+        https = FakeHttps({"results": []})
+
+        async def go():
+            w = web.Web(https)
+            await w.search("x")
+            await w.search("x")
+            self.assertEqual(len(https.asked), 1)
+            await w.search("y")
+            self.assertEqual(len(https.asked), 2)
+            https.answer = OSError("down")
+            await w.search("z")
+            await w.search("z")  # a failure is tried again
+            self.assertEqual(len(https.asked), 4)
+        asyncio.run(go())
+
+    def test_words_with_numbers(self):
+        now, later = (web.forecast_words(FORECAST, "Hanoi", d) for d in ("now", "tomorrow"))
+        self.assertEqual(f"It's {now}.", "It's 23 degrees and cloudy in Hanoi.")
+        self.assertEqual((now.temperature, now.high, now.low, now.rain, now.sky), (23, 25, 18, 0, "cloudy"))
+        self.assertEqual((later.temperature, later.rain), (25, 70))
+        self.assertEqual((now.city, now.words), ("Hanoi", str(now)))
+        more = FORECAST | {"current": FORECAST["current"] | {"relative_humidity_2m": 81, "apparent_temperature": 24.4, "wind_speed_10m": 5.9}}
+        now = web.forecast_words(more, "Hanoi", "now")
+        self.assertEqual((now.humidity, now.feels, now.wind), (81, 24, 6))
+        self.assertIn("cloudy in Hanoi (.place Hanoi, .feels 24, .humidity 81", now.in_full())
+        for wrong in (lambda: web.Words("weather failed").temperature, lambda: web.forecast_words(FORECAST, "Hanoi", "someday").rain):
+            with self.assertRaisesRegex(ValueError, "the lookup gave only"):  # never a guess
+                wrong()
+
+    def test_the_same_at_once_is_one_lookup(self):
+        https = FakeHttps({"results": []})
+
+        async def go():
+            w = web.Web(https)
+            a, b = w.search("x"), w.search("x")
+            await asyncio.sleep(0)
+            a.cancel()  # who stops waiting does not stop it for the other
+            self.assertIn("nothing found", await b)
+            self.assertEqual(len(https.asked), 1)
+        asyncio.run(go())
+
     def search(self, answer, q="x"):
         https = FakeHttps(answer)
 

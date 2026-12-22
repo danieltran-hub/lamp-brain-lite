@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# A simulated lamp on this computer, with the lamp's own control page: scripts/sim [--fresh] [--no-open]
+cd "$(dirname "$0")/.." || exit 1
+if [ "$1" = "--fresh" ]; then  # remembers nothing, and what it learns is not kept with the rest
+  shift
+  SIM_STATE=$(mktemp -d /tmp/lamp-state.XXXXXX)
+  export SIM_STATE
+fi
+exec "${PYTHON:-python3}" -W ignore sim/lamp.py "$@"

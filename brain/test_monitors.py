@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -99,6 +100,77 @@ class MonitorTests(unittest.TestCase):
             mons.api()["stop"]("one")
             self.assertEqual(events[-1], ("low", "stopped", "one (still running for people: two)"))
         self.run_with('@on("t/x")\nasync def one(m): pass\n@on("t/x")\nasync def two(m): pass\n', then)
+
+    def test_background_wakes_too_often(self):
+        code = '''import asyncio
+@background("nags")
+async def nag():
+    for i in range(40):
+        wake(f"round {i}")
+        await asyncio.sleep(0.005)
+'''
+
+        async def then(bus, mons, events):
+            await asyncio.sleep(0.4)
+            high = [t for p, _, t in events if p == "high"]
+            self.assertEqual(high[:6], [f"round {i}" for i in range(6)])
+            self.assertEqual(len(high), 7)
+            self.assertIn("was stopped", high[6])
+            self.assertNotIn("nag", mons.all)
+        self.run_with(code, then)
+
+    def test_background(self):
+        code = '''import asyncio
+@background("counts, until they say stop")
+async def loop():
+    while True:
+        note("tick")
+        await asyncio.sleep(0.02)
+
+loop()
+await loop()
+
+@background("breaks")
+async def bad():
+    1 / 0
+'''
+
+        async def then(bus, mons, events):
+            await asyncio.sleep(0.1)
+            m = mons.all["loop"]
+            self.assertEqual((m.kind, m.spec), ("background", "counts, until they say stop"))
+            self.assertIn('@background("counts', mons.saved_sources()["loop"])  # so it is there after a restart
+            self.assertTrue(any(p == "high" and "bad, which ran" in t for p, _, t in events))
+            self.assertNotIn("bad", mons.all)
+            mons.stop("loop")
+            await asyncio.sleep(0.03)
+            n = len(events)
+            await asyncio.sleep(0.08)
+            self.assertEqual(len(events), n)
+            self.assertEqual(mons.saved_sources(), {})
+            for wrong in (lambda: mons.background("")(then), lambda: mons.background(then), lambda: mons.background("x")(lambda: 1)):
+                with self.assertRaises(ValueError):
+                    wrong()
+        self.run_with(code, then)
+
+    def test_a_wait_with_a_message(self):
+        async def then(bus, mons, events):
+            mons.builtin = {"heard"}
+            soon, later = mons.all["say_boo"], mons.all["check_the_oven"]
+            self.assertAlmostEqual(soon.spec - time.time(), 4, delta=0.5)  # a second early: the voice takes one to start
+            self.assertAlmostEqual(later.spec - time.time(), 600, delta=0.5)
+            self.assertIn(("low", "timer"), [e[:2] for e in events])
+            mons.after(900, "check the oven")  # the same message again moves it
+            self.assertEqual(len(mons.all), 3)
+            mons.after(700, "something else", name="heard")
+            self.assertIn("heard_2", mons.all)
+            await asyncio.sleep(0.3)
+            self.assertIn(("urgent", "it's \"now\""), [(p, t) for p, s, t in events])
+            self.assertNotIn("it_s_now", mons.all)
+            again = Monitors(bus, lambda *a: None, self.store).saved_sources()  # after a restart it is still due then
+            self.assertIn("wake('check the oven', interrupt=False)", again["check_the_oven"])
+            self.assertRegex(again["check_the_oven"], r'^@at\("20')
+        self.run_with('after(5, "say boo")\nafter(600, "check the oven")\nafter(0.1, "it\'s \\"now\\"")\n', then)
 
     def test_after_fires_once_and_is_saved_as_a_time(self):
         code = '@after(0.2)\nasync def tea():\n    wake("tea is ready")\n'

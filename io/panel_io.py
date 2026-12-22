@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "brain"))
 import settings  # noqa: E402
 from bus import Bus  # noqa: E402
 
+HOST = os.environ.get("PANEL_HOST", "0.0.0.0")
 PORT = int(os.environ.get("PANEL_PORT", "80"))
 STATE = Path(os.environ.get("PANEL_STATE", "/var/lib/lite-panel"))
 MIXER = ("-c", os.environ.get("MIXER_CARD", "allwinnerhdmi"))  # where device_speaker's volume control lives
@@ -146,13 +147,31 @@ class Panel:
         def read(topic, age=5000):
             m = self.bus.latest(topic, age)
             return (m.data if m else None) or {}
-        states = subprocess.run(["systemctl", "is-active", *[f"lite-{p}" for p in PARTS]],
-                                capture_output=True, text=True, timeout=5).stdout.split()
         return {"settings": self.conf, "voice": read("voice/state"), "life": read("life/state"),
                 "light": read("light/state"), "camera": read("camera/state"),
                 "slide": bool((read("controls/state").get("privacy") or {}).get("muted")),
                 "jobs": read("slow/state").get("jobs", []), "doing": read("brain/monitors", 15000),
-                "parts": dict(zip(PARTS, states))}
+                "parts": self.parts()}
+
+    # ---- the machine it runs on; sim/lamp.py has its own ----------------------------------
+    def page(self) -> bytes:
+        return PAGE.read_bytes()
+
+    def parts(self) -> dict:
+        states = subprocess.run(["systemctl", "is-active", *[f"lite-{p}" for p in PARTS]],
+                                capture_output=True, text=True, timeout=5).stdout.split()
+        return dict(zip(PARTS, states))
+
+    def restart(self, part: str) -> None:
+        subprocess.Popen(["systemctl", "restart", "--no-block", f"lite-{part}"])
+
+    def journal(self) -> subprocess.Popen:
+        return subprocess.Popen(["journalctl", "-f", "-n", "400", "-o", "json", "--output-fields=MESSAGE,_SYSTEMD_UNIT",
+                                 *[x for p in PARTS for x in ("-u", f"lite-{p}")]], stdout=subprocess.PIPE)
+
+    def more(self, path: str, page) -> bool:
+        """Whether it answered a GET of its own, for someone signed in."""
+        return False
 
     def do(self, d: dict) -> None:
         what, text = d.get("what"), str(d.get("text") or "").strip()[:600]
@@ -168,11 +187,13 @@ class Panel:
                 raise ValueError("no such light")
             self.on_loop(lambda: self.bus.publish("light/command", {"on": bool(d.get("on", True)), "colour": colour,
                                                                      "level": level}, kind="latest"))
+        elif what == "stop":  # a loop the brain's code left running
+            self.on_loop(self._event, "brain/stop", {"id": str(d.get("id")), "name": str(d.get("name"))[:80]})
         elif what == "still":
             self.on_loop(self._event, "life/command", {"still": bool(d.get("on"))})
         elif what == "restart" and d.get("part") in PARTS:
             log("restart asked for:", d["part"])
-            subprocess.Popen(["systemctl", "restart", "--no-block", f"lite-{d['part']}"])
+            self.restart(d["part"])
         else:
             raise ValueError("nothing to do")
 
@@ -215,7 +236,7 @@ def make_server(panel: Panel) -> ThreadingHTTPServer:
         def do_GET(self):
             path = self.path.split("?")[0]
             if path == "/":
-                return self.reply(200, PAGE.read_bytes(), "text/html; charset=utf-8", Content_Security_Policy=(
+                return self.reply(200, panel.page(), "text/html; charset=utf-8", Content_Security_Policy=(
                     "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; "
                     "img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"))
             if not self.signed_in():
@@ -225,9 +246,13 @@ def make_server(panel: Panel) -> ThreadingHTTPServer:
             if path == "/api/options":
                 return self.reply(200, {"voices": {n: d for n, (_, d) in settings.VOICES.items()},
                                         "languages": settings.LANGUAGES, "colours": COLOURS, "parts": PARTS})
+            if path == "/api/running":
+                m = panel.bus.latest("brain/running", 5000)
+                return self.reply(200, (m.data if m else None) or {"reply": None, "loops": []})
             if path == "/api/log":
                 return self.stream()
-            self.reply(404, {"error": "not here"})
+            if not panel.more(path, self):
+                self.reply(404, {"error": "not here"})
 
         def do_POST(self):
             # Another site's page cannot use this one's session: JSON only, from our own address.
@@ -268,8 +293,7 @@ def make_server(panel: Panel) -> ThreadingHTTPServer:
             if panel.streams >= MOST_STREAMS:
                 return self.reply(429, {"error": "too many open logs"})
             panel.streams += 1
-            proc = subprocess.Popen(["journalctl", "-f", "-n", "400", "-o", "json", "--output-fields=MESSAGE,_SYSTEMD_UNIT",
-                                     *[x for p in PARTS for x in ("-u", f"lite-{p}")]], stdout=subprocess.PIPE)
+            proc = panel.journal()
             try:
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
@@ -296,7 +320,7 @@ def make_server(panel: Panel) -> ThreadingHTTPServer:
                 proc.wait()
                 panel.streams -= 1
 
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), Page)
+    server = ThreadingHTTPServer((HOST, PORT), Page)
     server.daemon_threads = True
     return server
 

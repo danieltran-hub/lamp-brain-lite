@@ -1,6 +1,6 @@
 """Real wishes to the real slow model; what it writes is judged by stories it never saw. Nothing goes live.
 
-    sudo python brain/rehearse_watch.py [times each] [first|second]   on the lamp (the relay wants its credential)
+    sudo python brain/rehearse_watch.py [times each] [first|second|clock]   on the lamp (the relay wants its credential)
     python brain/rehearse_watch.py [times each] fast      anywhere: the fast model, which stands in when DeepSeek does not answer
 """
 
@@ -17,7 +17,7 @@ from defaults import DEFAULT_MONITORS  # noqa: E402
 from llm import LLM, load_env  # noqa: E402
 from monitors import Monitor  # noqa: E402
 from trial import play  # noqa: E402
-from watch import Watcher  # noqa: E402
+from watch import Watcher, with_words  # noqa: E402
 
 NOW = {"life/state": {"mood": "lively, content", "energy": 0.8, "sleepy": 0.2, "level": 1, "someone": True, "still": True},
        "voice/state": {"state": "resting"}, "light/state": {"on": True, "colour": "pink", "level": 3, "effect": None, "effect_colour": None},
@@ -76,6 +76,22 @@ CASES = [
                     [60, "voice/heard", {"text": "good evening", "finished": True}]], 1, 1)]),
 ]
 
+# What the fast brain passes on since it has only after(seconds, message) itself
+CLOCK = [
+    ("Every weekday at 8:00: say good morning if someone is here.", "",
+     [("07:50", 20, [], 1, 1), ("07:50", 20, life((0, GONE)), 0, 0), ("08:05", 30, [], 0, 0)]),
+    ("Every 20 minutes: remind them to drink water.", "", [("10:00", 65, [], 2, 4)]),
+    ("At 23:30 today: remind them to go to bed.", "", [("23:20", 20, [], 1, 1)]),
+    ("Every evening at 22:00: turn the light off.", "", [("21:55", 10, [], 1, 1), ("10:00", 30, [], 0, 0)]),
+    (with_words("When someone touches my head: say 'Ouch!'.", '"next time I touch you, say ouch"'), "",
+     [("10:00", 10, [[60, "controls/touch", {"kind": "tap"}], [200, "controls/touch", {"kind": "tap"}]], 1, 1)]),
+    (with_words("When someone claps: do an excited jump.", '"I am going to clap, jump when you hear it"'), "",
+     [("10:00", 10, [[60, "ears/sudden", {"db": -8}], [300, "ears/sudden", {"db": -8}]], 1, 1)]),
+    (with_words("When someone touches my head: tell a joke.", '"every time someone touches you, tell a joke"'), "",
+     [("10:00", 30, [[60, "controls/touch", {"kind": "tap"}], [900, "controls/touch", {"kind": "tap"}]], 2, 2)]),
+    ("Next time they touch my head: say 'Ouch!'. Only once.", "", [("10:00", 10, [[60, "controls/touch", {"kind": "tap"}], [200, "controls/touch", {"kind": "tap"}]], 1, 1)]),
+]
+
 
 async def one(wish, there, right) -> tuple[bool, str]:
     got, said = {"code": "", "stop": []}, []
@@ -118,7 +134,7 @@ async def main() -> int:
     async def run(case):
         async with gate:
             return await one(*case)
-    half = {"first": CASES[::2], "second": CASES[1::2]}
+    half = {"first": CASES[::2], "second": CASES[1::2], "clock": CLOCK}
     cases = next((v for k, v in half.items() if k in sys.argv), CASES)
     print(len(cases) * times, "to write", flush=True)
     got = []
