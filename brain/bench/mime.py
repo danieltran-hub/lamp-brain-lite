@@ -24,6 +24,13 @@ DAYS = [
 ]
 
 
+def speed(played) -> float:
+    """Degrees a second, all joints together, while it moves."""
+    steps = [sum(abs(b - a) for a, b in zip(f, g)) / motion.COUNTS for _, w in played if "move" in w for f, g in zip(w["move"]["frames"], w["move"]["frames"][1:])]
+    steps = [x for x in steps if x > 0.5]
+    return sum(steps) / len(steps) * 1000 / motion.STEP_MS if steps else 0.0
+
+
 async def lamp(env, n, mood, scenes):
     b = B.Brain(env | {"BRAIN_STATE": f"{TMP}/s{n}", "IDLE_S": "9999"})
     played, said = [], []
@@ -35,6 +42,8 @@ async def lamp(env, n, mood, scenes):
     async def see(*_, **__):
         return "nothing"
     b.robot._act, b.robot.see = act, see
+    energy = {"lively": 0.9, "calm": 0.5}.get(mood.split(",")[0], 0.2)
+    b.robot.sense = lambda topic, *_: {"mood": mood, "energy": energy, "sleepy": 0.7 if "sleepy" in mood else 0.1} if topic == "life/state" else None
     real_say = b.robot.say
     b.robot.say = lambda text: (said.append(str(text)), real_say(text))[1]
     out = []
@@ -44,12 +53,14 @@ async def lamp(env, n, mood, scenes):
         b.emit = b.robot.emit = lambda p, s, t: woke.append(t)
         b.runner = None
         before = len(b.ctx.messages)
-        line = b._line("moment", f"a free moment: nothing in particular is going on. You feel {mood}; your camera shows: {scene}", time.time() + 60 * k)
+        line = b._line("moment", f"a free moment: nothing in particular is going on. You feel {mood}: {b.robot.shows(mood)}. Your camera shows: {scene}", time.time() + 60 * k)
         t0 = time.monotonic()
         await b.take_turn([line], time.monotonic(), {"moment"})
         code = b.runner.code.strip()
         seconds = sum((len(w["move"]["frames"]) - 1) * motion.STEP_MS / 1000 for _, w in played if "move" in w)
-        out.append({"lamp": n, "scene": scene, "code": code, "errors": b.runner.errors + woke, "said": said[:], "moves": len(played),
+        mine = motion.of_mood(mood)[0]
+        poses = re.findall(r"""["'](%s)["']""" % "|".join([*motion.POSTURES, *motion.DANCES]), re.sub(r"\"with\": *(\[[^]]*\]|\"\w+\")", "", code))
+        out.append({"mood": mood, "fits": sum(p in mine or p == 'recoil' for p in poses), "poses": len(poses), "others": [p for p in poses if p not in mine and p != 'recoil'], "speed": speed(played), "lamp": n, "scene": scene, "code": code, "errors": b.runner.errors + woke, "said": said[:], "moves": len(played),
                     "seconds": round(seconds, 1), "llm": round(time.monotonic() - t0, 2), "kept": len(b.ctx.messages) - before})
     return out
 
@@ -61,6 +72,11 @@ async def main():
     used = collections.Counter(p for x in got for p in [*motion.POSTURES, *motion.DANCES] if re.search(rf"[\"']{p}[\"']", x["code"]))
     for x in got:
         print(f"[{x['lamp']}] {x['scene']}  ({x['seconds']} s)\n    " + x["code"].replace("\n", "\n    ") + (f"\n    !! {x['errors']} {x['said']}" if x["errors"] or x["said"] else ""))
+    for mood in dict.fromkeys(x["mood"] for x in got):
+        some = [x for x in got if x["mood"] == mood]
+        fast = [x["speed"] for x in some if x["speed"]]
+        print(f"{mood:24} {sum(x['fits'] for x in some)} of {sum(x['poses'] for x in some)} poses of its mood, {sum(fast) / max(1, len(fast)):.0f} degrees a second, "
+              f"others: {dict(collections.Counter(p for x in some for p in x['others']))}")
     codes = [x["code"] for x in got if x["code"] != "pass"]
     print(json.dumps({"moments": len(got), "pass": len(got) - len(codes), "with a posture": sum(any(p in c for p in [*motion.POSTURES, *motion.DANCES]) for c in codes),
                       "different pieces": len(set(codes)), "errors": sum(bool(x["errors"]) for x in got), "spoke": sum(bool(x["said"]) for x in got),

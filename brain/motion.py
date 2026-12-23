@@ -53,10 +53,31 @@ SWIFTEST = {"nod": 62, "tilt": 80, "turn": 74, "shoulder": 50, "elbow": 56}  # t
 # The head right above the base, the elbow far behind it: only the hips go.
 _LOW = {"shoulder": -28, "elbow": -40, "nod": 17, "turn": 0, "tilt": 0}
 DANCES = {"hips": _LOW | {"with": "hips", "hold": 4.5}, "shimmy": _LOW | {"with": ["hips", "head"], "hold": 4.5}}
+# How each mood of life/state shows in its own time: these poses, with these rhythms. The speed comes from the energy (pace).
+MOODS = {
+    ("lively", "curious"): (("peek", "tall", "crouch", "aside_left", "aside_right"), ("head", "bounce")),
+    ("lively", "content"): (("tall", "proud", "hips", "shimmy", "crouch"), ("hips", "bounce")),
+    ("calm", "curious"): (("peek", "peer", "aside_left", "aside_right"), ("nod", "head")),
+    ("calm", "content"): (("stand", "proud", "tall", "peer"), ("sway", "nod")),
+    ("low on energy", "curious"): (("peer", "small", "stand"), ("nod",)),
+    ("low on energy", "content"): (("stand", "droop", "small"), ("sway",)),
+    "sleepy": (("droop", "small", "crouch"), ("sway",)),
+}
 FEELINGS = {"surprised": "recoil", "scared": "recoil", "sad": "droop", "sleepy": "droop", "shy": "small", "curious": "peek",
             "happy": "tall", "excited": "tall", "stretching": "proud", "stretch": "proud", "standing": "stand"}  # what the model also calls them
 WORDS = {"left": ("turn", -1), "right": ("turn", 1), "up": ("nod", 1), "down": ("nod", -1), "head_pitch": ("nod", 1), "head_roll": ("tilt", 1), "base_yaw": ("turn", 1),
          "head_left": ("tilt", -1), "head_right": ("tilt", 1)}
+
+
+def of_mood(mood: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """"lively, content" -> its poses and its rhythms; sleepy goes before the rest."""
+    words = [w.strip() for w in str(mood or "").split(",")]
+    return MOODS["sleepy"] if "sleepy" in words else MOODS.get(tuple(words[:2]), MOODS["calm", "content"])
+
+
+def pace(energy: float, sleepy: float = 0.0) -> float:
+    """How fast it moves in its own time: 0.5 worn out, 1 as asked, 1.3 full of energy."""
+    return 0.5 + 0.8 * max(0.0, min(1.0, energy - 0.4 * sleepy))
 
 
 def plain(pose):
@@ -93,29 +114,32 @@ class TooLong(ValueError):
     pass
 
 
-def frames(poses, hold: float = 0.3) -> list[list[int]]:
+def frames(poses, hold: float = 0.3, pace: float = 1.0) -> list[list[int]]:
     """Too long as asked: the holds, and what should go slowly, are shortened until it fits."""
     if len(poses) == 1 and isinstance(poses[0], (list, tuple)):  # move([a, b]) is move(a, b)
         poses = poses[0]
     poses, short = [plain(p) for p in poses], 1.0
     while True:
-        out = _frames(poses, hold, short)
+        out = _frames(poses, hold, short, pace)
         seconds = (len(out) - 1) * STEP_MS / 1000
         if seconds <= LONGEST_S:
             return out
+        if short <= 0 and pace < 1 and len(poses) == 1:
+            pace = min(1.0, pace + 0.1)  # one pose cannot be split: too tired for it, it hurries a little
+            continue
         if short <= 0:
             raise TooLong(f"that move takes {seconds:.1f} s at its fastest; one move is at most {LONGEST_S:.0f} s: fewer poses, "
                              "or a second move after `await`ing the first")
         short = round(short - 0.1, 1)
 
 
-def parts(poses, hold: float = 0.3) -> list[list[list[int]]]:
+def parts(poses, hold: float = 0.3, pace: float = 1.0) -> list[list[list[int]]]:
     """The frames of as few moves as the poses need, played one after the other: the body takes 10 s in one."""
     out, rest = [], list(poses)
     while True:
         for n in range(len(rest), 0, -1):
             try:
-                out.append(frames(rest[:n], hold))
+                out.append(frames(rest[:n], hold, pace))
                 break
             except TooLong:
                 if n == 1:
@@ -127,7 +151,7 @@ def parts(poses, hold: float = 0.3) -> list[list[list[int]]]:
             return out
 
 
-def _frames(poses, hold: float, short: float) -> list[list[int]]:
+def _frames(poses, hold: float, short: float, pace: float = 1.0) -> list[list[int]]:
     if not poses:
         raise ValueError("move needs a pose, e.g. robot.move({'turn': 40, 'nod': 10})")
     at = dict.fromkeys(JOINTS, 0.0)
@@ -137,14 +161,15 @@ def _frames(poses, hold: float, short: float) -> list[list[int]]:
             raise ValueError(f"a pose is a dict of left, right, up, down, {', '.join(JOINTS)} in degrees (and hold, seconds, or a posture: {', '.join(POSTURES)}), not {pose!r}")
         to = at | {k: max(JOINTS[k][2], min(JOINTS[k][3], float(v))) for k, v in pose.items() if k in JOINTS}
         # eased in and out: the middle of a smooth step is 1.5 times its average speed
-        need = max([1.5 * abs(to[k] - at[k]) / (80 if k == "tilt" and abs(to[k] - at[k]) <= 60 else JOINTS[k][4]) for k in JOINTS] + [0.3, min(5.0, float(pose.get("seconds", 0))) * short])
-        does, beat = _rhythms(pose.get("with")), max(1.0, min(5.0, float(pose.get("beat", BEAT_S))))
+        need = max([1.5 * abs(to[k] - at[k]) / (80 if k == "tilt" and abs(to[k] - at[k]) <= 60 else JOINTS[k][4]) / min(1.0, pace) for k in JOINTS]
+                   + [0.3, min(5.0, float(pose.get("seconds", 0))) * short / pace])  # never faster than the joints can
+        does, beat = _rhythms(pose.get("with")), max(1.0, min(5.0, float(pose.get("beat", BEAT_S)) / pace))
         steps = math.ceil(need * (1.5 if does else 1) * 1000 / STEP_MS)  # with a rhythm on top the joints need room
         for i in range(1, steps + 1):
             k = i / steps
             k = k * k * (3 - 2 * k)
             way.append({j: at[j] + (to[j] - at[j]) * k for j in JOINTS})
-        still = max(0.0, min(8.0, float(pose.get("hold", 3 if does else hold)))) * short
+        still = max(0.0, min(8.0, float(pose.get("hold", 3 if does else hold)))) * short / pace
         way += [to] * round(still * 1000 / STEP_MS)
         doing += [does] * (len(way) - len(doing))
         beats += [beat] * (len(way) - len(beats))

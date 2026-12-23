@@ -310,13 +310,23 @@ class Robot:
         move({"turn": 60, "nod": -20}, {"turn": -60}); a pose may end with {"hold": seconds}."""
         if len(poses) == 1 and isinstance(poses[0], (list, tuple)):
             poses = poses[0]
-        parts = motion.parts(poses, hold)
+        parts = motion.parts(poses, hold, self.pace() if self.unprompted and not in_monitor() else 1.0)
         for frames in parts:
             self.moves = getattr(self, "moves", 0) + 1
             name = f"brain-{self.moves % 1000}"
             self.begins = asyncio.Event()
             task = self._act(name, {"move": {"name": name, "step_ms": motion.STEP_MS, "frames": frames}}, all_of_it=True)
         return task
+
+    def pace(self) -> float:
+        """In its own time the body is as quick as the lamp has energy; what a person asks for goes at its usual speed."""
+        life = self.sense("life/state", 60) or {}
+        return motion.pace(float(life["energy"]), float(life.get("sleepy", 0))) if "energy" in life else 1.0
+
+    @staticmethod
+    def shows(mood: str) -> str:
+        poses, rhythms = motion.of_mood(mood)
+        return f"the poses of this feeling are {', '.join(poses)} and no others, its rhythms {', '.join(rhythms)}"
 
     def look(self, x: float, y: float, seconds: float = 2) -> asyncio.Task:
         """Turn to a point of the camera picture, x, y in -1..1 (right and down are +), stay, come back."""

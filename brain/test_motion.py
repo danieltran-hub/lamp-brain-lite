@@ -7,6 +7,7 @@ from math import ceil, floor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parent.parent / "io"))
 import motion  # noqa: E402
 
 FASTEST = [900, 1300, 1000, 800, 800]  # counts a second, moves.rs
@@ -93,6 +94,26 @@ class MotionTests(unittest.TestCase):
         self.assertLess(max(abs(f[2]) for f in motion.frames([{"with": {"hips": 0.4}}])), 100)
         self.assertEqual(motion.frames([{"pose": "tall", "with": "shimmy"}]), motion.frames([{"pose": "tall", "with": ["hips", "head"]}]))
         self.ok(motion.frames([{"pose": "tall", "with": "moonwalk"}]))
+
+    def test_energy_sets_the_speed_and_every_mood_has_its_own_poses(self):
+        piece = [{"pose": "tall", "seconds": 1, "with": "hips", "hold": 1}, {"pose": "crouch"}]
+        slow, usual, quick = (sum(motion.parts(piece, pace=motion.pace(e)), []) for e in (0.0, 0.63, 1.0))
+        self.assertTrue(len(slow) > len(usual) > len(quick), (len(slow), len(usual), len(quick)))
+        for name in [*motion.POSTURES, *motion.DANCES]:
+            for energy in (0, 0.5, 1):
+                for some in motion.parts([{"pose": name, "with": list(motion.RHYTHMS)}, "recoil"], pace=motion.pace(energy)):
+                    self.ok(some)
+        for poses, rhythms in motion.MOODS.values():
+            self.assertFalse(set(poses) - set(motion.POSTURES) - set(motion.DANCES) or set(rhythms) - set(motion.RHYTHMS))
+        self.assertEqual(len(set(motion.MOODS.values())), len(motion.MOODS))
+        self.assertEqual(motion.of_mood("lively, content, sleepy"), motion.MOODS["sleepy"])
+        from life_io import Life
+        life = Life(0)
+        for life.energy in (0.2, 0.5, 0.9):  # every mood the life service can name is known here
+            for life.curiosity in (0.2, 0.9):
+                for life.sleepy in (0.1, 0.9):
+                    words = life.words()
+                    self.assertTrue("sleepy" in words or tuple(words.split(", ")) in motion.MOODS, words)
 
     def test_slower_when_asked(self):
         self.assertGreater(len(motion.frames([{"pose": "droop", "seconds": 4}])), len(motion.frames(["droop"])) + 15)

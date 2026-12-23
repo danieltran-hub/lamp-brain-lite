@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from bus import Bus  # noqa: E402
 from context import Context, Memory  # noqa: E402
-from defaults import DEFAULT_MONITORS  # noqa: E402
+from defaults import DEFAULT_MONITORS, FORMER  # noqa: E402
 from deep import Deep  # noqa: E402
 from running import Running  # noqa: E402
 from web import CREDENTIAL, Web  # noqa: E402
@@ -449,6 +449,7 @@ class Brain:
         offered_file = self.state / "defaults_offered.json"
         offered = json.loads(offered_file.read_text()) if offered_file.exists() else []
         sources |= {n: s for n, s in DEFAULT_MONITORS.items() if n not in offered and n not in sources}
+        sources |= {n: DEFAULT_MONITORS[n] for n, old in FORMER.items() if sources.get(n) in old}
         sources["heard"] = DEFAULT_MONITORS["heard"]  # cannot be stopped, and always the present one
         for name, src in sources.items():
             if errors := await self.install(src):

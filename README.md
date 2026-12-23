@@ -254,6 +254,8 @@ robot.move({"pose": "crouch", "with": "bounce", "hold": 1}, {"pose": "tall", "wi
 
 Where both together would be too fast for a joint, the swings get smaller. Moves longer than ten seconds go in parts, and words said after
 a move wait until it begins. In its free moments the lamp uses this as a mime: one thought, no words, no light.
+Each feeling in `life/state` has its own poses and rhythms (`MOODS` in `brain/motion.py`), which the `moment` monitor names when it wakes the
+brain, and `energy` sets the speed, from half to 1.3 times. What a person asks for goes at its usual speed.
 `scripts/poses_test.py` plays the poses slowly on a real lamp and compares the joints with what was asked.
 
 The production tool also computes the full five-joint map (`map5.npz`, never committed). The file here is its export, which judges the

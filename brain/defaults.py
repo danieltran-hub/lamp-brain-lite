@@ -34,8 +34,8 @@ async def sudden(m):
     "moment": '''@on("life/moment")
 async def moment(m):  # stop this to stop acting on your own
     d = m.data or {}
-    who = "someone is here" if d.get("someone") else "nobody is here"
-    wake(f"a free moment: {d.get('reason')}. You feel {d.get('mood')}; {who}")''',
+    who = "Someone is here" if d.get("someone") else "Nobody is here"
+    wake(f"a free moment: {d.get('reason')}. You feel {d.get('mood')}: {robot.shows(d.get('mood'))}. {who}")''',
 
     "slow_update": '''@on("slow/update")
 async def slow_update(m):
@@ -61,4 +61,13 @@ async def slow_result(m, _s={"seen": []}):
 async def reminders(m):
     if m.data:
         wake(f"reminder due: {m.data}")''',
+}
+
+# What a default was before. A saved one that is still word for word this gets today's; one the brain changed stays.
+FORMER = {
+    "moment": ['''@on("life/moment")
+async def moment(m):  # stop this to stop acting on your own
+    d = m.data or {}
+    who = "someone is here" if d.get("someone") else "nobody is here"
+    wake(f"a free moment: {d.get('reason')}. You feel {d.get('mood')}; {who}")'''],
 }

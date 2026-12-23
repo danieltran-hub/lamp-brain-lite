@@ -64,6 +64,48 @@ class WrongTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await asyncio.wait_for(end, 3), "dropped")
             self.assertEqual(len(self.told), told)
 
+    async def test_a_saved_default_is_renewed_unless_it_was_changed(self):
+        from brain import Brain
+        from defaults import DEFAULT_MONITORS, FORMER
+        old = FORMER["moment"][0]
+        for saved, now in ((old, DEFAULT_MONITORS["moment"]), (old.replace("a free", "a rare"), old.replace("a free", "a rare"))):
+            with tempfile.TemporaryDirectory(dir="/tmp") as state:
+                b = Brain({"BRAIN_STATE": state, "ANTHROPIC_API_KEY": "x", "ANTHROPIC_BASE_URL": "http://127.0.0.1:9", "ANTHROPIC_BASE_MODEL": "x"})
+                b.monitors.saved_sources = lambda saved=saved: {"moment": saved}
+                got = {}
+
+                async def install(src):
+                    got[src] = True
+                    return []
+                b.install = install
+                await b.load_kernel()
+                self.assertIn(now, got)
+                self.assertEqual(sum("life/moment" in s for s in got), 1)
+                b.bus.close()
+
+    async def test_a_free_moment_brings_the_poses_of_the_feeling(self):
+        from defaults import DEFAULT_MONITORS
+        from monitors import Monitors
+        woke = []
+        monitors = Monitors(self.bus, lambda *a: woke.append(a), f"{self.root}/monitors.json")
+        ns = {"robot": self.robot} | monitors.api()
+        exec(DEFAULT_MONITORS["moment"], ns)  # noqa: S102
+        await asyncio.sleep(0.3)
+        for mood in ("lively, content", "low on energy, curious, sleepy"):
+            self.bus.publish("life/moment", {"reason": "nothing", "mood": mood, "someone": True}, kind="event")
+            await asyncio.sleep(0.2)
+        self.assertEqual(len(woke), 2, woke)
+        self.assertIn("tall, proud, hips, shimmy, crouch and no others", str(woke[0]))
+        self.assertIn("droop, small, crouch and no others", str(woke[1]))
+
+    async def test_only_its_own_time_goes_at_its_own_pace(self):
+        self.bus.publish("life/state", {"energy": 0.1, "sleepy": 0.5}, kind="latest")
+        sent = []
+        self.robot._act = lambda name, what, **_: sent.append(len(what["move"]["frames"]))
+        for self.robot.unprompted in (False, True):
+            self.robot.move({"left": 60, "hold": 1})
+        self.assertGreater(sent[1], sent[0] * 1.4)
+
     async def test_words_wait_for_the_move_they_go_with(self):
         self.robot.mood_sock = f"{self.root}/mood.sock"
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sink:
