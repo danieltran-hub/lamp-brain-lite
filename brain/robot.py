@@ -313,7 +313,7 @@ class Robot:
         parts = motion.parts(poses, hold, self.pace() if self.unprompted and not in_monitor() else 1.0)
         for frames in parts:
             self.moves = getattr(self, "moves", 0) + 1
-            name = f"brain-{self.moves % 1000}"
+            name = f"brain-{(self.moves - 1) % 8 + 1}"  # used again and again: the body takes 64 names in all until it restarts
             self.begins = asyncio.Event()
             task = self._act(name, {"move": {"name": name, "step_ms": motion.STEP_MS, "frames": frames}}, all_of_it=True)
         return task

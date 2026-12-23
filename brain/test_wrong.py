@@ -98,6 +98,14 @@ class WrongTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("tall, proud, hips, shimmy, crouch and no others", str(woke[0]))
         self.assertIn("droop, small, crouch and no others", str(woke[1]))
 
+    async def test_a_day_of_moves_needs_few_names(self):
+        names = []
+        self.robot._act = lambda name, what, **_: names.append((name, what["move"]["name"]))
+        for n in range(500):
+            self.robot.move({"left": n % 60 + 5})
+        self.assertLessEqual(len(set(names)), 8)  # the body takes 64 until it restarts, and refuses every other after that
+        self.assertTrue(all(a != b for a, b in zip(names, names[1:])))
+
     async def test_only_its_own_time_goes_at_its_own_pace(self):
         self.bus.publish("life/state", {"energy": 0.1, "sleepy": 0.5}, kind="latest")
         sent = []

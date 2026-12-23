@@ -34,14 +34,14 @@ def play(name, poses):
 
 
 print("at rest", {n: round(p) for n, (p, _) in joints().items()})
-play("poses-wake", [{"nod": 3, "hold": 6}])  # the arm rises first
+play("brain-1", [{"nod": 3, "hold": 6}])  # the arm rises first
 time.sleep(6)  # it stands up first, and only then begins
 stand = joints()
 print("standing", {n: round(p) for n, (p, _) in stand.items()})
 for posture in sys.argv[1:] or [p for p in [*motion.POSTURES, *motion.DANCES] if p != "stand"]:
     goal = max(motion.frames([{"pose": posture, "hold": 1}]), key=lambda f: sum(map(abs, f)))
     want = {n: goal[k] / motion.COUNTS for n, k in PLACE.items()}
-    seen = play(f"poses-{posture}", [posture] if posture in motion.DANCES else [{"pose": posture, "seconds": 3, "hold": 1.5}])
+    seen = play("brain-1", [posture] if posture in motion.DANCES else [{"pose": posture, "seconds": 3, "hold": 1.5}])
     far = {n: max((s[1][n][0] - stand[n][0] for s in seen), key=abs) for n in want}
     lag = max(abs(s[1][n][0] - s[1][n][1]) for s in seen for n in want)
     off = max(abs(far[n] - want[n]) for n in want)

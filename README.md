@@ -293,6 +293,8 @@ The page is plain http on the local network behind the code: anyone on that netw
 - The microphone closes after 8 to 10 s of silence, and after 20 s whatever happens.
 - The privacy slide shuts the camera and clears its frames.
 - "Stop moving by yourself" is remembered across restarts.
+- Once a night, in the quiet hours and with nobody there, the body service is restarted (`brain/nightly.py`): it keeps every move it was
+  sent in memory, and refuses new ones when that is full. The arm goes down and stands up again by itself.
 
 **For the model**
 - No cap on calls: a free moment comes every 30 to 90 s with company, every 2 to 5 minutes alone, none in the quiet hours.

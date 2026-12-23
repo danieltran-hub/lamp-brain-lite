@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from bus import Bus  # noqa: E402
 from context import Context, Memory  # noqa: E402
 from defaults import DEFAULT_MONITORS, FORMER  # noqa: E402
+from nightly import Nightly  # noqa: E402
 from deep import Deep  # noqa: E402
 from running import Running  # noqa: E402
 from web import CREDENTIAL, Web  # noqa: E402
@@ -399,12 +400,15 @@ class Brain:
     async def housekeeping(self) -> None:
         keepalive = float(self.env.get("KEEPALIVE_S", 120))  # the gateway kept idle sockets 4+ min
         last_warm = time.monotonic()
+        nightly = Nightly(self.robot)
         while True:
             await asyncio.sleep(2)
             try:
                 self.bus.publish("brain/monitors", {"monitors": self.monitors.shown(self.watcher.wishes),
                                                     "writing": [w.split("\n", 1)[0][:300] for w in self.watcher.open]}, kind="latest")
                 self.tell_kept()
+                if await nightly.look(self.idle()):
+                    log("the body starts afresh, as once every night")
                 if self.digesting and self.digesting.done():
                     if self.turn and not self.turn.done():
                         continue  # between turns only
