@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# demo/run [529|xmas|own|hips|duet]: the dance for a video. The lamp gets up, dances, jokes and bows. Clear the space around it first.
-# 529: the 529 shake with the whole body, to the track in demo/private (without that file: own). own: the same, to its own song, 19 s. xmas: a Christmas medley in 8-bit, 35 s. hips: hips and head only, harder, 35 s.
-# duet: with the partner lamp beside it, both as installed in /opt/lite/demo (lite-duet.service listens on the partner), 32 s.
+# demo/run [529|battle]: the dance for a video. The lamp gets up, dances, jokes and bows. Clear the space around it first.
+# 529: the 529 shake, 16 s, to the track in demo/private. battle: with the partner lamp beside it, both as installed in /opt/lite/demo (demo/sync), 32 s.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ "${1:-}" = duet ]; then
-  exec scripts/lamp 'sudo -n env PAI_BUS_ROOT=/run/pai-bus PYTHONUNBUFFERED=1 /opt/lite/.venv/bin/python /opt/lite/demo/duet.py lead; sudo -n systemctl start lite-voice'
-fi
-[ -e demo/dance.wav ] || python3 demo/song.py demo/dance.wav
-[ -e demo/xmas.wav ] || python3 demo/xmas.py demo/xmas.wav
-show=${1:-529}
-[ -n "${1:-}" ] || [ -e demo/private/track.wav ] || show=own
-case "$show" in own|xmas) ;; 529|hips) python3 demo/over.py "$show" ;; *) echo "529, xmas, own, hips or duet"; exit 1 ;; esac
-scripts/lamp --sync demo
-exec scripts/lamp 'sudo -n env PAI_BUS_ROOT=/run/pai-bus /opt/lite/.venv/bin/python lamp-brain-lite/demo/dance.py '"$show"'; sudo -n systemctl start lite-voice'
+[ "${1:-}" != duet ] || shift  # as it was called before: demo/run duet battle
+case "${1:-529}" in
+  battle)
+    # interrupted, the connection ends, and with it what the lamp reads: then both lamps stop
+    exec scripts/lamp 'sudo -n env PAI_BUS_ROOT=/run/pai-bus PYTHONUNBUFFERED=1 DUET_LEASH=1 /opt/lite/.venv/bin/python /opt/lite/demo/duet.py lead battle; sudo -n systemctl start lite-voice' < <(exec sleep 300 2>/dev/null) ;;
+  529)
+    python3 demo/over.py
+    scripts/lamp --sync demo
+    exec scripts/lamp 'sudo -n env PAI_BUS_ROOT=/run/pai-bus /opt/lite/.venv/bin/python lamp-brain-lite/demo/dance.py; sudo -n systemctl start lite-voice' ;;
+  *) echo "529 or battle"; exit 1 ;;
+esac

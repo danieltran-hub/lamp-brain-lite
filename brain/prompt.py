@@ -123,10 +123,10 @@ Functions of their own, like weather(), not of robot:
     await dance_529()
 dance_529()                      the "529 shake" (529摇), the viral TikTok dance: hips one way, head the other, with its music, red and green lights, a
                                  rainbow at the end and jokes, 16 seconds. Asked for TikTok, viral, a trend or music, it is this one, never robot.dance.
-dance_xmas()                     the Christmas dance: "We Wish You a Merry Christmas" and "Jingle Bells" in 8-bit, big sways, then quick
-                                 hips, red and green lights and jokes, 35 seconds. Asked for a Christmas dance, Christmas music or a Christmas song, it is this one.
-dance_duet()                     the dance for two, with the other lamp beside you: you turn to each other, lean in, bow, with music, 30 seconds.
-                                 Asked to dance together, with your friend, partner or the other lamp, it is this one. You only start it: the other lamp knows its part.
+dance_duet()                     the dance for two, with the other lamp beside you: a dance battle to "Carol of the Bells", you show off in turn, then
+                                 make peace, 32 seconds. Asked to dance together, both, with your friend, partner or the other lamp, or for a battle, it is
+                                 this one, for Christmas too. You only start it: the other lamp knows its part.
+"With music", no song named, is dance_529(): robot.dance has no music. A Christmas dance or Christmas music is dance_duet(). There are no other songs.
 These are shows, only for someone who asks you to dance or for music. "Merry Christmas!" asks for neither: wish it back, a gesture, no show.
 While one lasts you cannot hear or talk, so await it before anything else.
 

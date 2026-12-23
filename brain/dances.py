@@ -17,19 +17,15 @@ class Dances:
         self.robot, self.now = robot, None
 
     def api(self) -> dict:
-        return {"dance_529": self.dance_529, "dance_xmas": self.dance_xmas, "dance_duet": self.dance_duet}
+        return {"dance_529": self.dance_529, "dance_duet": self.dance_duet}
 
     def dance_529(self) -> asyncio.Task:
         """The 529 shake (529摇), the viral TikTok dance, to its own song; 16 seconds."""
         return self._once("529", "private/529.wav")
 
-    def dance_xmas(self) -> asyncio.Task:
-        """The Christmas dance, to an 8-bit medley of We Wish You a Merry Christmas and Jingle Bells; 35 seconds."""
-        return self._once("xmas", "xmas.wav")
-
     def dance_duet(self) -> asyncio.Task:
-        """The dance for two, with the lamp beside this one: it is asked, and both start at the same moment; 30 seconds."""
-        return self._once("lead", "duet.py")
+        """For two, with the lamp beside this one: a dance battle to a drill of Carol of the Bells, they show off in turn, then make peace; 32 seconds."""
+        return self._once("lead battle", "private/battle.wav")
 
     def _once(self, name: str, song: str) -> asyncio.Task:
         if not self.now or self.now.done():
@@ -37,7 +33,7 @@ class Dances:
         return self.now  # asked twice, danced once
 
     async def _show(self, name: str, song: str) -> str:
-        if name == "lead" and not PARTNER.exists():
+        if name.startswith("lead") and not PARTNER.exists():
             self.robot.emit("high", "result", "no dance: this lamp has no partner lamp set up. Tell them")
             return "no partner"
         if not (DEMO / song).exists():
@@ -47,9 +43,9 @@ class Dances:
         while self.robot.speaking:
             await asyncio.wait(set(self.robot.speaking.values()))
         show = await asyncio.create_subprocess_exec(
-            "systemd-run", "--quiet", "--collect", "--wait", f"--unit={UNIT}", "--property=RuntimeMaxSec=90",
+            "systemd-run", "--quiet", "--collect", "--wait", f"--unit={UNIT}", "--property=RuntimeMaxSec=150",
             "--property=ExecStopPost=/usr/bin/systemctl start lite-voice", f"--setenv=PAI_BUS_ROOT={self.robot.bus.root}",
-            "/opt/lite/.venv/bin/python", str(DEMO / ("duet.py" if name == "lead" else "dance.py")), name)
+            "/opt/lite/.venv/bin/python", str(DEMO / ("duet.py" if name.startswith("lead") else "dance.py")), *name.split())
         failed = await show.wait()
         for _ in range(40):  # what is said next needs a voice
             if self.robot.bus.has_listener("voice/say_stream"):

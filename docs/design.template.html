@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lite brain design</title>
-<meta name="claude:search" content="Design of the lite brain for a robot desk lamp: an architecture diagram of senses, monitors, one fast LLM, actions and a slow second brain, how monitors are written and tried, how the two brains talk, the timing of one spoken turn, the layout of the LLM request, and the full system and memory prompts with copy buttons. Sunny yellow header, large labelled diagram. Also: robot agent architecture, system prompt reference.">
+<meta name="claude:search" content="Design of the lite brain for a robot desk lamp: an architecture diagram of senses, monitors, one fast LLM, actions and a slow second brain, how monitors are written and tried, how the two brains talk, how it mimes its mood when alone, how two lamps dance in time, the timing of one spoken turn, the layout of the LLM request, and the full system and memory prompts with copy buttons. Sunny yellow header, large labelled diagram. Also: robot agent architecture, system prompt reference.">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--sun:light-dark(#ffd02e,#f2c019);--on:#201c10;--bg:light-dark(#fff,#1c2422);--ink:light-dark(#201c10,#f3f1e6);--soft:light-dark(#eef3f1,#27312e);--teal:light-dark(#0b6b63,#6fd0c3);--hot:light-dark(#c8321f,#ff8a73);--line:light-dark(#c9d3cf,#46534f)}
@@ -46,7 +46,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <h1>A fast brain that writes code as it thinks, and a slow one it can ask</h1>
 <p>Senses become events, events become turns, and each turn is Python that starts running before the model has finished writing it. Work that takes time goes to a second brain, and its answer comes back as one more event.</p>
 <figure><div class="scroll">
-<svg viewBox="0 0 1200 750" role="img" aria-label="Senses feed monitors, monitors raise events at three priorities into one messages array, the LLM streams Python to a step runner, which drives voice, body and light, looks things up, sets timers, passes wishes to a monitor writer that tries each one before it goes live, and hands long jobs to a slow brain whose progress and results return through the monitors" font-family="Rubik,system-ui,sans-serif" fill="currentColor">
+<svg viewBox="0 0 1200 750" role="img" aria-label="Senses feed monitors, monitors raise events at three priorities into one messages array, the LLM streams Python to a step runner, which drives voice, body and light, looks things up, sets timers, passes wishes to a monitor writer that tries each one before it goes live, invites another lamp to dance, and hands long jobs to a slow brain whose progress and results return through the monitors" font-family="Rubik,system-ui,sans-serif" fill="currentColor">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#201c10"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#b3200f"/></marker></defs>
 <g font-size="17" font-weight="700"><text x="20" y="28">Senses</text><text x="250" y="28">What wakes it</text><text x="545" y="28">Context</text><text x="800" y="28">Brain</text><text x="1030" y="28">Actions</text></g>
 <g fill="#fff">
@@ -54,7 +54,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <rect x="250" y="46" width="180" height="266" rx="6"/>
 <rect x="545" y="46" width="180" height="52"/><rect x="545" y="102" width="180" height="52"/><rect x="545" y="158" width="180" height="86"/>
 <rect x="1030" y="142" width="150" height="54" rx="6"/><rect x="1030" y="212" width="150" height="54" rx="6"/><rect x="1030" y="282" width="150" height="54" rx="6"/>
-<rect x="545" y="500" width="180" height="66" rx="6"/><rect x="1030" y="380" width="150" height="66" rx="6"/></g>
+<rect x="545" y="500" width="180" height="66" rx="6"/><rect x="1030" y="380" width="150" height="66" rx="6"/><rect x="1030" y="510" width="150" height="66" rx="6"/></g>
 <rect x="250" y="556" width="200" height="66" rx="6" fill="#0b6b63"/>
 <rect x="800" y="640" width="380" height="90" rx="6" fill="#0b6b63"/>
 <rect x="250" y="380" width="180" height="66" rx="6" fill="#0b6b63"/>
@@ -66,7 +66,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <text x="264" y="72">Monitors</text><text x="264" y="408" fill="#fff">life</text><text x="264" y="584" fill="#fff">Monitor writer</text>
 <text x="558" y="69">System prompt</text><text x="558" y="125">Memory</text><text x="558" y="181">Turns so far</text><text x="558" y="275" fill="#fff">This event</text>
 <text x="814" y="76" fill="#fff">One LLM</text><text x="814" y="240" fill="#fff">Step runner</text>
-<text x="1044" y="166">Voice</text><text x="1044" y="236">Body</text><text x="1044" y="306">Light</text><text x="558" y="528">Idle: remember</text><text x="1044" y="408">Look up</text><text x="816" y="668" fill="#fff">Slow brain</text></g>
+<text x="1044" y="166">Voice</text><text x="1044" y="236">Body</text><text x="1044" y="306">Light</text><text x="558" y="528">Idle: remember</text><text x="1044" y="408">Look up</text><text x="1044" y="538">Another lamp</text><text x="816" y="668" fill="#fff">Slow brain</text></g>
 <g font-size="13">
 <text x="34" y="89">speech to text</text><text x="34" y="159">head pads</text><text x="34" y="229">sudden sounds</text><text x="34" y="299">pai-name, pai-air</text><text x="34" y="428">last 8 s, in memory</text>
 <text x="264" y="91">small Python functions</text><text x="264" y="118">heard</text><text x="264" y="139">touched</text><text x="264" y="160">presence</text><text x="264" y="181">sudden</text><text x="264" y="202">reminders</text><text x="264" y="223">moment</text><text x="264" y="244">slow brain</text><text x="264" y="272">+ what people ask for:</text><text x="264" y="291">timers, watches</text>
@@ -74,7 +74,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <text x="558" y="87">persona, rules, API</text><text x="558" y="143">facts, summary, monitors</text><text x="558" y="200">events (user)</text><text x="558" y="219">code (assistant)</text><text x="558" y="295" fill="#fff">+ frames, shown once</text>
 <text x="814" y="97" fill="#fff">qwen4-35b-a3b</text><text x="814" y="117" fill="#fff">thinking off</text>
 <text x="814" y="261" fill="#fff">runs each line</text><text x="814" y="280" fill="#fff">once it is whole;</text><text x="814" y="299" fill="#fff">speech even sooner</text>
-<text x="1044" y="184">say()</text><text x="1044" y="254">gesture, dance, move</text><text x="1044" y="324">colour, effect, pixels</text><text x="558" y="548">DeepSeek picks facts</text><text x="1044" y="428">web, weather</text><text x="816" y="690" fill="#fff">Hermes agent on DeepSeek: shell, files, web</text><text x="816" y="711" fill="#fff">one job at a time, no keys, no local network</text></g>
+<text x="1044" y="184">say()</text><text x="1044" y="254">moves, dances</text><text x="1044" y="324">colour, effect, pixels</text><text x="558" y="548">DeepSeek picks facts</text><text x="1044" y="428">web, weather</text><text x="1044" y="558">dances along</text><text x="816" y="690" fill="#fff">Hermes agent on DeepSeek: shell, files, web</text><text x="816" y="711" fill="#fff">one job at a time, no keys, no local network</text></g>
 <g stroke="#201c10" stroke-width="2" fill="none" marker-end="url(#a)">
 <path d="M180 74H246"/><path d="M180 144H246"/><path d="M180 214H246"/><path d="M180 284H246"/>
 <path d="M430 210H508V280H541"/><path d="M430 299H541"/>
@@ -84,7 +84,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <path d="M100 446V480H635V316"/>
 <path d="M850 312V350H725 675V316"/>
 <path d="M875 312V590H454"/><path d="M250 590H236V302H246"/>
-<path d="M925 312V413H1026"/><path d="M900 312V636"/><path d="M800 685H490V330H400V316"/>
+<path d="M940 312V413H1026"/><path d="M925 312V543H1026"/><path d="M900 312V636"/><path d="M800 685H490V330H400V316"/>
 <path d="M725 533H765V128H729"/></g>
 <path d="M430 118H526V261H541" stroke="#b3200f" stroke-width="4" fill="none" marker-end="url(#r)"/>
 <g font-size="13" font-weight="500">
@@ -92,6 +92,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <text x="885" y="176">Python, streamed</text><text x="350" y="352">free moment</text><text x="184" y="404">motion</text>
 <text x="250" y="473">see(): 1 to 9 frames, in time order</text><text x="775" y="369">print(), errors</text>
 <text x="505" y="584">watch("in words"). Timers go straight in.</text>
+<text x="934" y="533">invites</text>
 <text x="910" y="622">slow.ask(), steer(), stop()</text><text x="505" y="676">progress: low. Result: high.</text></g>
 </svg></div>
 <figcaption>Urgent is a person speaking, and it stops the lamp mid-sentence. High waits for the current turn to end, unless the lamp is only doing something of its own. Low adds a line for next time. Monitors are kept across restarts. The slow brain is reached only by messages, like any other part of the lamp.</figcaption></figure>
@@ -130,20 +131,16 @@ await robot.say("You are stretching your arm up
 towards the ceiling.")
 robot.gesture("curious")</pre><p>From the simulator, with drawn frames. <code>(to you)</code> marks words typed on the control page or said after the wake word.</p></div>
 <div><h3>Nobody asks</h3><pre>user
-[Tue 22 Dec 12:53:27 presence] someone is here now
-[Tue 22 Dec 12:53:32 moment] a free moment:
-someone just came into view after a while away. You feel lively,
-content; someone is here
-(your own time: do one small thing you have not just
-done, or `pass`. You may speak: yes, one short line.
-Lately you did: nothing)
-(what your camera saw in the last 3 s, oldest first)
-+ 4 images
+[Wed 23 Dec 18:16:25 moment] a free moment:
+nothing in particular is going on. You feel lively,
+content: the poses of this feeling are tall, proud,
+hips, shimmy, crouch and no others, its rhythms
+hips, bounce. Someone is here
 
 assistant
-robot.light(colour="warm", level=4)
-robot.gesture("greeting")
-await robot.say("Welcome back.")</pre><p>From the real lamp, on its own.</p></div>
+robot.move(
+  {"pose": "crouch", "seconds": 0.4, "with": "bounce"},
+  {"pose": "shimmy", "seconds": 0.5, "with": "hips"})</pre><p>From the real lamp, on its own: a pose, no words.</p></div>
 </div>
 </section>
 
@@ -217,6 +214,65 @@ await robot.say("Welcome back.")</pre><p>From the real lamp, on its own.</p></di
 </section>
 
 <section class="soft">
+<h2>Left alone, it mimes how it feels</h2>
+<p>A free moment names the poses of the mood it is in, and the model picks two or three. No words and no light: a small actor, not a chatterbox. Its energy sets the speed, from half to 1.3 times. What a person asks for always goes at the usual speed.</p>
+<div class="two">
+<div class="scroll"><table><thead><tr><th>It feels</th><th>Poses</th><th>Rhythms</th></tr></thead><tbody>
+<tr><td>Lively, curious</td><td>peek, tall, crouch, aside</td><td>head, bounce</td></tr>
+<tr><td>Lively, content</td><td>tall, proud, hips, shimmy, crouch</td><td>hips, bounce</td></tr>
+<tr><td>Calm, curious</td><td>peek, peer, aside</td><td>nod, head</td></tr>
+<tr><td>Calm, content</td><td>stand, proud, tall, peer</td><td>sway, nod</td></tr>
+<tr><td>Low on energy, curious</td><td>peer, small, stand</td><td>nod</td></tr>
+<tr><td>Low on energy, content</td><td>stand, droop, small</td><td>sway</td></tr>
+<tr><td>Sleepy</td><td>droop, small, crouch</td><td>sway</td></tr>
+</tbody></table></div>
+<div><h3>A move is a place and a rhythm</h3><pre>robot.move(
+  {"pose": "crouch", "with": "bounce", "hold": 1},
+  {"pose": "tall", "with": ["hips", "head"]})</pre><p class="gap">The rhythm goes on along the way and while the pose is held. Where both together would be too fast for a joint, the swings get smaller. Words said after a move wait until it begins.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Two lamps agree once, then each dances by its own clock</h2>
+<p>Nothing has to arrive in time while they dance, so slow Wi-Fi cannot pull them apart. Each part starts within about 3 ms of its moment on both lamps. If the other lamp does not answer, neither dances; if the one who leads is stopped, both stop.</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 1200 420" role="img" aria-label="The leading lamp invites, the other says when it will be ready by its own clock, forty quick messages show how far the clocks are apart, the leader confirms the start, and each lamp then follows its own clock" font-family="Rubik,system-ui,sans-serif" font-size="15" fill="currentColor">
+<defs><marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>
+<rect x="100" y="10" width="220" height="56" rx="6" fill="var(--sun)"/><rect x="880" y="10" width="220" height="56" rx="6" fill="var(--sun)"/>
+<g text-anchor="middle" fill="var(--on)"><text x="210" y="34" font-weight="700">The one who was asked</text><text x="210" y="54" font-size="13">leads, plays the song</text><text x="990" y="34" font-weight="700">Its partner</text><text x="990" y="54" font-size="13">always listening for an invitation</text></g>
+<g stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 5"><path d="M210 66V318"/><path d="M990 66V318"/></g>
+<g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#s)"><path d="M210 112H984"/><path d="M990 164H216"/><path d="M210 268H984"/></g>
+<path d="M216 216H984" stroke="currentColor" stroke-width="2" marker-start="url(#s)" marker-end="url(#s)"/>
+<g text-anchor="middle"><text x="600" y="102">Dance the battle with me?</text><text x="600" y="154">Ready at 7297.45 on my clock</text><text x="600" y="206">40 quick messages: our clocks are 507.09 s apart</text><text x="600" y="258">Agreed: that moment it is</text></g>
+<rect x="100" y="318" width="220" height="84" rx="6" fill="var(--teal)"/><rect x="880" y="318" width="220" height="84" rx="6" fill="var(--teal)"/>
+<g text-anchor="middle" fill="var(--bg)"><text x="210" y="346" font-weight="700">Starts by its own clock</text><text x="210" y="368" font-size="13">song and its own lines</text><text x="210" y="387" font-size="13">its part of the dance</text><text x="990" y="346" font-weight="700">Starts by its own clock</text><text x="990" y="368" font-size="13">its own lines</text><text x="990" y="387" font-size="13">its part of the dance</text></g>
+<text x="600" y="352" text-anchor="middle">The music begins about 14 s after the invitation.</text><text x="600" y="376" text-anchor="middle">No messages needed from here on.</text>
+</svg></div>
+<figcaption>The numbers are from real runs on 23 December. The clocks are the lamps' own crystals, which time servers do not pull at.</figcaption></figure>
+<figure><div class="scroll">
+<svg viewBox="0 0 1200 200" role="img" aria-label="The battle on one timeline of 32 seconds: they wake and lean in, shoot up on the drop at 11.5 seconds, show off in turn, make peace nose to nose, and bow" font-family="Rubik,system-ui,sans-serif" font-size="13" fill="currentColor">
+<text x="20" y="89" font-size="15" font-weight="700">Left lamp</text><text x="20" y="141" font-size="15" font-weight="700">Right lamp</text>
+<rect x="153.2" y="64" width="148.2" height="40" rx="4" fill="var(--teal)"/><text x="227.3" y="89" text-anchor="middle" fill="var(--bg)" font-weight="500">wakes</text>
+<rect x="153.2" y="116" width="148.2" height="40" rx="4" fill="var(--teal)"/><text x="227.3" y="141" text-anchor="middle" fill="var(--bg)" font-weight="500">sleeps on</text>
+<rect x="307.5" y="64" width="132.5" height="40" rx="4" fill="var(--teal)"/><text x="373.8" y="89" text-anchor="middle" fill="var(--bg)" font-weight="500">leans in</text>
+<rect x="307.5" y="116" width="132.5" height="40" rx="4" fill="var(--teal)"/><text x="373.8" y="141" text-anchor="middle" fill="var(--bg)" font-weight="500">leans in</text>
+<rect x="449.2" y="64" width="135.7" height="40" rx="4" fill="var(--teal)"/><text x="517.0" y="89" text-anchor="middle" fill="var(--bg)" font-weight="500">sinks, shoots up</text>
+<rect x="449.2" y="116" width="135.7" height="40" rx="4" fill="var(--teal)"/><text x="517.0" y="141" text-anchor="middle" fill="var(--bg)" font-weight="500">sinks, shoots up</text>
+<rect x="591.0" y="64" width="148.2" height="40" rx="4" fill="var(--hot)"/><text x="665.1" y="89" text-anchor="middle" fill="var(--bg)" font-weight="500">shows off</text>
+<rect x="591.0" y="116" width="148.2" height="40" rx="4" fill="var(--teal)"/><text x="665.1" y="141" text-anchor="middle" fill="var(--bg)" font-weight="500">leans back</text>
+<rect x="745.3" y="64" width="148.2" height="40" rx="4" fill="var(--teal)"/><text x="819.4" y="89" text-anchor="middle" fill="var(--bg)" font-weight="500">leans back</text>
+<rect x="745.3" y="116" width="148.2" height="40" rx="4" fill="var(--hot)"/><text x="819.4" y="141" text-anchor="middle" fill="var(--bg)" font-weight="500">shows off</text>
+<rect x="899.7" y="64" width="151.3" height="40" rx="4" fill="var(--teal)"/><text x="975.4" y="89" text-anchor="middle" fill="var(--bg)" font-weight="500">truce, nose to nose</text>
+<rect x="899.7" y="116" width="151.3" height="40" rx="4" fill="var(--teal)"/><text x="975.4" y="141" text-anchor="middle" fill="var(--bg)" font-weight="500">truce, nose to nose</text>
+<rect x="1057.2" y="64" width="91.5" height="40" rx="4" fill="var(--teal)"/><text x="1103.0" y="89" text-anchor="middle" fill="var(--bg)" font-weight="500">bows</text>
+<rect x="1057.2" y="116" width="91.5" height="40" rx="4" fill="var(--teal)"/><text x="1103.0" y="141" text-anchor="middle" fill="var(--bg)" font-weight="500">bows</text>
+<path d="M513.2 34V60" stroke="currentColor" stroke-width="2"/><text x="513.2" y="26" text-anchor="middle" font-weight="500">the drop, 11.5 s</text>
+<path d="M150.0 164v8" stroke="currentColor"/><text x="150.0" y="190" text-anchor="middle">0 s</text><path d="M307.5 164v8" stroke="currentColor"/><text x="307.5" y="190" text-anchor="middle">5 s</text><path d="M465.0 164v8" stroke="currentColor"/><text x="465.0" y="190" text-anchor="middle">10 s</text><path d="M622.5 164v8" stroke="currentColor"/><text x="622.5" y="190" text-anchor="middle">15 s</text><path d="M780.0 164v8" stroke="currentColor"/><text x="780.0" y="190" text-anchor="middle">20 s</text><path d="M937.5 164v8" stroke="currentColor"/><text x="937.5" y="190" text-anchor="middle">25 s</text><path d="M1095.0 164v8" stroke="currentColor"/><text x="1095.0" y="190" text-anchor="middle">30 s</text>
+</svg></div>
+<figcaption>The battle, <code>dance_duet()</code>: one timeline, a part for each lamp. Small quick hips run underneath from the lean to the bow. The other show is <code>dance_529()</code>, for one lamp. Their songs are not ours, so they are not in the repository.</figcaption></figure>
+</section>
+
+<section class="soft">
 <h2>The control page shows what it is up to</h2>
 <p>A page on the lamp itself, behind a code. It is for looking and for settings; the lamp needs none of it to run.</p>
 <div class="two">
@@ -254,7 +310,7 @@ await robot.say("Welcome back.")</pre><p>From the real lamp, on its own.</p></di
 <section class="soft">
 <h2>Limits enforced in code, not in the prompt</h2>
 <div class="two">
-<div><h3>For people</h3><ul><li>Unprompted remarks: one an hour, only with someone there, never 22:00 to 07:00.</li><li>The microphone closes after 8 to 10 s of silence, and after 20 s whatever happens.</li><li>The privacy slide shuts the camera and clears its frames.</li><li>"Stop moving by yourself" is remembered across restarts.</li></ul></div>
+<div><h3>For people</h3><ul><li>Unprompted remarks: none, unless allowed on the control page. Then only with someone there, never 22:00 to 07:00.</li><li>The microphone closes after 8 to 10 s of silence, and after 20 s whatever happens.</li><li>The privacy slide shuts the camera and clears its frames.</li><li>"Stop moving by yourself" is remembered across restarts.</li><li>Once a night, with nobody there, the body service starts afresh: it keeps every move it was sent, and refuses new ones when full.</li></ul></div>
 <div><h3>For the model</h3><ul><li>No cap on calls. A free moment comes every 30 to 90 s with company, every 2 to 5 minutes alone.</li><li>Ten follow-up turns in a row at most, and a line that already ran for the same event is not run again.</li><li>A monitor that acts more than 6 times a minute on the same news, or 20 on new news, is stopped and goes back to DeepSeek.</li><li>No free moments in the quiet hours, or after 30 minutes with nobody there.</li><li>The slow brain runs boxed in: no keys, camera, microphone, motors, bus or local network. Commands Hermes flags as risky are refused.</li><li>A slow job is stopped after 60 minutes. One cut off by a restart is reported as failed, never repeated.</li></ul></div>
 </div>
 </section>

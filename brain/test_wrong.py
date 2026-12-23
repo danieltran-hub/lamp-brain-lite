@@ -253,14 +253,14 @@ class WrongTests(unittest.IsolatedAsyncioTestCase):
                 return 3
 
         async def run(*command):
-            asked.append(command[-2:])
+            asked.append(command[-3:])
             return Show()
         self.assertEqual(await dances.dance_duet(), "no partner")  # none is set up
         with tempfile.TemporaryDirectory() as at, mock.patch("dances.DEMO", Path(at)), mock.patch("dances.PARTNER", Path(at) / "duet.py"), \
                 mock.patch("dances.asyncio.create_subprocess_exec", run), mock.patch.object(self.robot.bus, "has_listener", lambda _: True):
-            (Path(at) / "duet.py").touch()
+            (Path(at) / "duet.py").touch(), (Path(at) / "private").mkdir(), (Path(at) / "private/battle.wav").touch()
             self.assertEqual(await dances.dance_duet(), "no partner")
-            self.assertEqual(asked, [(str(Path(at) / "duet.py"), "lead")])
+            self.assertEqual(asked, [(str(Path(at) / "duet.py"), "lead", "battle")])
         self.assertEqual([t[0] for t in self.told], ["high", "high"])
         self.assertIn("did not answer", self.told[1][2])
 

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# demo/sync [LAMP...]: the same dances, songs and lines on every lamp (ee17 and 75c9 if none is named). Tries again when the connection fails, then compares
+# every file with the ones here: a lamp that is behind would dance another version than its partner. The functions the brain calls: scripts/deploy lite-brain.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+list=$(mktemp); trap 'rm -f "$list"' EXIT
+# what a lamp needs to dance: not the whole tracks the songs were cut from
+(cd demo; find . -type f \( -name '*.py' -o -name '*.wav' -o -name '*.pcm' \) ! -name '*-track.wav' ! -name 'track*.wav' ! -name 'reel.wav' ! -name '*-full.wav' ! -path '*/__pycache__/*' |
+  sort | while read -r f; do echo "$(md5 -q "$f" 2>/dev/null || md5sum "$f" | cut -d' ' -f1)  $f"; done) > "$list"
+
+one() {
+  local said=""
+  for try in 1 2 3; do
+    [ "$try" = 1 ] || sleep 2
+    LAMP=$1 scripts/lamp --sync demo 2>/dev/null || continue
+    said=$(LAMP=$1 scripts/lamp 'set -e; new=$(mktemp); cat > $new
+      if systemctl is-active -q lite-dance || pgrep -f "[d]uet.py lead" > /dev/null; then echo "is dancing: ask again after it"; exit 0; fi
+      cd ~/lamp-brain-lite/demo; md5sum --quiet -c $new
+      cut -c35- $new | sudo -n rsync -a --chown=root:root --files-from=- ./ /opt/lite/demo/
+      cd /opt/lite/demo; sudo -n md5sum --quiet -c $new; rm $new
+      sudo -n systemctl restart lite-duet; sleep 1; systemctl is-active -q lite-duet; echo "up to date"' < "$list" 2>&1 | grep -v 'Permanently added') && break
+    said="FAILED: $said"
+  done
+  echo "$1: ${said:-FAILED: no connection}"
+  [ "$said" != "${said%up to date}" ]
+}
+
+[ $# -gt 0 ] || set -- ee17 75c9
+bad=0
+for lamp in "$@"; do one "$lamp" || bad=1; done
+exit $bad
