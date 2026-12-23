@@ -30,7 +30,7 @@ VOICES = {  # name: (ElevenLabs id, what it is like); each one tried through the
 LANGUAGES = {"en": "English", "vi": "Vietnamese", "multi": "Several, mixed (not Vietnamese)"}
 LIVELINESS = {"calm": 2.0, "normal": 1.0, "lively": 0.5}  # how long between free moments
 DEFAULTS = {"volume": 28, "voice": "Rachel", "speed": 1.0, "stability": 0.5, "language": "en", "mic": True,
-            "follow_s": 8, "remarks_min": 60, "quiet_from": 22, "quiet_to": 7, "liveliness": "normal"}
+            "follow_s": 8, "remarks_min": 0, "quiet_from": 22, "quiet_to": 7, "liveliness": "normal"}
 RANGES = {"volume": (0, 100), "speed": (0.7, 1.2), "stability": (0.0, 1.0), "follow_s": (0, 20),
           "remarks_min": (0, 1440), "quiet_from": (0, 23), "quiet_to": (0, 23)}
 CHOICES = {"voice": VOICES, "language": LANGUAGES, "liveliness": LIVELINESS}

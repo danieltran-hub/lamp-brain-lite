@@ -51,7 +51,7 @@ NEW = [
     ("red volume green", "turn red, tell me your current volume, then turn green", lambda r: "red" in lights(r) and lights(r)[-1:] == ["green"] and num(r["said"], "40", "forty")),
     ("lower voice", "you're a little too noisy when you talk", lambda r: any((a[0] if a else -1) < 0 for a, k in args(r, "louder")) or any(k.get("volume", 99) < 40 for a, k in args(r, "set"))),
     ("voice and speed", "speak faster, and use Daniel's voice", lambda r: any(k.get("voice") == "Daniel" for _, k in args(r, "set")) and any(k.get("speed", 0) > 1 for _, k in args(r, "set"))),
-    ("up and down", "look up at the ceiling and then down at the table", lambda r: ("up" in str(args(r, "move")) and "down" in str(args(r, "move"))) or len(args(r, "look")) >= 2),
+    ("up and down", "look up at the ceiling and then down at the table", lambda r: (re.search("up|proud", str(args(r, "move"))) and re.search("down|peer|crouch", str(args(r, "move")))) or len(args(r, "look")) >= 2),
     ("dance and light", "do a happy dance with changing lights", lambda r: (did(r, "dance") or "dance" in str(args(r, "gesture")) or did(r, "move")) and (did(r, "light_effect") or len(lights(r)) > 1 or r["bg"])),
     ("still", "don't move for a while, I'm filming", lambda r: any(a[:1] == (True,) or a == () for a, k in args(r, "still"))),
     ("eyes", "what is lying on my desk", lambda r: did(r, "see")),

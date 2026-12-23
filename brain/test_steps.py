@@ -78,6 +78,22 @@ class StepTests(unittest.TestCase):
         text = "".join(w[4:] for _, w in robot.log if w.startswith("tts:"))
         self.assertEqual(text, "I counted to 5 and then I stopped counting.")
 
+    def test_a_forgotten_last_bracket_is_closed(self):
+        robot, r, _ = self.run_code('robot.light("red")\nrobot.light("blue"')
+        self.assertEqual(([w for _, w in robot.log], r.errors), (["light:red", "light:blue"], []))
+
+    def test_code_written_as_a_tool_call_runs(self):
+        for code in ('<tool_call>\n<function=robot.light("red")\nrobot.light("blue")\n</parameter>\n</function>\n</tool_call>',
+                     '<tool_call>\n<function=robot.light("red")</robot.light>\n<tool_call>\n<function=robot.light("blue")</robot.light>'):
+            robot, r, _ = self.run_code(code)
+            self.assertEqual(([w for _, w in robot.log], r.errors), (["light:red", "light:blue"], []))
+        robot, r, _ = self.run_code('<tool_call>\n<function=robot.light>\n<parameter=colour>\nred\n</parameter>\n</function>')
+        self.assertTrue(r.errors and not robot.log)  # not code: the brain is told
+        robot, r, _ = self.run_code('await robot.say("in HTML, </b> ends <b>")')
+        self.assertIn("</b> ends <b>", "".join(w[4:] for _, w in robot.log if w.startswith("tts:")))
+        robot, r, _ = self.run_code('`robot.light("red")`\n`pass`\n</invoke>')
+        self.assertEqual(([w for _, w in robot.log], r.errors), (["light:red"], []))
+
     def test_fences_and_order(self):
         code = '```python\nrobot.light("red")\nawait robot.gesture("nod")\nrobot.light("blue")\n```\n'
         robot, r, _ = self.run_code(code)

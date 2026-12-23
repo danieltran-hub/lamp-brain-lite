@@ -267,6 +267,7 @@ async def call_unix_line(path: str, request: dict, timeout: float = 5.0) -> Asyn
 def send_unix_dgram(path: str, request: dict) -> None:
     s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
     try:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1 << 18)  # a Mac takes 2 kB otherwise, less than a long move
         s.sendto(json.dumps(request).encode(), path)
     finally:
         s.close()

@@ -88,6 +88,8 @@ class Robot:
         self.ends = Ends(bus)
         self.body: asyncio.Task | None = None  # what the body does, or will do next
         self.newest = 0
+        self.begins: asyncio.Event | None = None  # set once the newest move of its own is under way
+        self.dropped = 0  # what was asked for up to here is no longer wanted
         self.swaying: asyncio.Task | None = None
         self.unprompted = False  # this turn is the lamp's own idea: it may move, rarely speak
         self.spoke_unprompted = -1e9
@@ -112,6 +114,8 @@ class Robot:
             coro = self._say_by_sentence(speech)
         else:
             coro = self._say_stream(speech)
+        if self.begins and not self.begins.is_set() and not in_monitor():
+            coro = self._with_the_body(coro, self.begins)
         task = asyncio.ensure_future(coro)
         key = secrets.token_hex(4)
         self.speaking[key] = task
@@ -119,6 +123,17 @@ class Robot:
         if not self.swaying or self.swaying.done():
             self.swaying = asyncio.ensure_future(self._sway())
         return task
+
+    async def _with_the_body(self, coro, begins: asyncio.Event) -> str:
+        """Words are quicker than the body: what is said after a move that still waits its turn comes when that move begins."""
+        try:
+            await asyncio.wait_for(begins.wait(), 25)
+        except asyncio.TimeoutError:
+            pass
+        except asyncio.CancelledError:
+            coro.close()
+            raise
+        return await coro
 
     async def _sway(self) -> None:
         """The words can outlast the movement: while it speaks and nothing moves, small turns of the head."""
@@ -224,6 +239,7 @@ class Robot:
     def hush(self) -> None:
         """Stop speaking now."""
         self.newest += 1  # nor do what was still to come
+        self.dropped = self.newest
         for t in list(self.speaking.values()):
             t.cancel()
 
@@ -233,24 +249,38 @@ class Robot:
         curious, happy, caring, surprised, confused, sleepy, excited, scanning, listening,
         dance_chill, dance_groove, dance_hype, dance_waltz, dance_jazz."""
         name = NEAR.get(name, name)
+        if name.removeprefix("dance_") in motion.DANCES:
+            return self.move(name.removeprefix("dance_"))
         if name not in GESTURES:  # not worth losing the rest of the reply for
             self.emit("low", "result", f"no gesture {name!r}, nothing moved; have: {', '.join(GESTURES)}")
             return asyncio.ensure_future(asyncio.sleep(0, "no such gesture"))
         return self._act(name, {"gesture": name})
 
-    def _act(self, name: str, what: dict, quiet: bool = False) -> asyncio.Task:
-        """One body: what comes while it moves waits for its turn, and only the newest waits."""
+    def _act(self, name: str, what: dict, quiet: bool = False, all_of_it: bool = False) -> asyncio.Task:
+        """One body: what comes while it moves waits for its turn. Of the recorded gestures beside talking only
+        the newest waits; its own moves, and all in its own time, are each played, or a story would lose its middle."""
         if not quiet:
             acted()
         self.newest += 1
-        self.body = asyncio.ensure_future(self._do(name, what, self.body, self.newest, quiet))
+        self.body = asyncio.ensure_future(self._do(name, what, self.body, self.newest, quiet, all_of_it or (self.unprompted and not in_monitor()),
+                                                   self.begins if all_of_it else None))
         return self.body
 
-    async def _do(self, name: str, what: dict, before: asyncio.Task | None, number: int, quiet: bool) -> str:
+    async def _do(self, name: str, what: dict, before: asyncio.Task | None, number: int, quiet: bool, all_of_it: bool = False,
+                  begins: asyncio.Event | None = None) -> str:
+        try:
+            return await self._done(name, what, before, number, quiet, all_of_it, begins)
+        finally:
+            if begins:
+                begins.set()
+
+    async def _done(self, name, what, before, number, quiet, all_of_it, begins) -> str:
         if before and not before.done():
             await asyncio.wait({before})
-            if number != self.newest:
+            if number <= self.dropped or (number != self.newest and not all_of_it):
                 return "skipped"
+        if begins:
+            begins.set()
         self.ends.listen("body/gesture")
         end = asyncio.ensure_future(self.ends.wait("body/gesture", lambda d: d.get("name", name) == name and d.get("state")
                                                    in ("over", "ended", "done", "dropped", "interrupted"), 20))
@@ -278,9 +308,15 @@ class Robot:
     def move(self, *poses, hold: float = 0.3) -> asyncio.Task:
         """Your own motion: poses in degrees from standing, gone through in order, then back.
         move({"turn": 60, "nod": -20}, {"turn": -60}); a pose may end with {"hold": seconds}."""
-        self.moves = getattr(self, "moves", 0) + 1
-        move = {"name": f"brain-{self.moves % 1000}", "step_ms": motion.STEP_MS, "frames": motion.frames(poses, hold)}
-        return self._act(move["name"], {"move": move})
+        if len(poses) == 1 and isinstance(poses[0], (list, tuple)):
+            poses = poses[0]
+        parts = motion.parts(poses, hold)
+        for frames in parts:
+            self.moves = getattr(self, "moves", 0) + 1
+            name = f"brain-{self.moves % 1000}"
+            self.begins = asyncio.Event()
+            task = self._act(name, {"move": {"name": name, "step_ms": motion.STEP_MS, "frames": frames}}, all_of_it=True)
+        return task
 
     def look(self, x: float, y: float, seconds: float = 2) -> asyncio.Task:
         """Turn to a point of the camera picture, x, y in -1..1 (right and down are +), stay, come back."""

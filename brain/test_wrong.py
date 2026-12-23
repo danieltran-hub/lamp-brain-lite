@@ -40,7 +40,7 @@ class WrongTests(unittest.IsolatedAsyncioTestCase):
     async def test_words_instead_of_code_are_reported_as_unheard(self):
         for words in ("Okay, I'm ready.", "The sky turns soft and dim,\nShadows stretch across the floor."):
             self.assertIn("nobody heard that", (await run(words)).errors[0])
-        self.assertIn("SyntaxError", (await run("robot.light('blue'")).errors[0])
+        self.assertIn("SyntaxError", (await run("robot.light('blue")).errors[0])
 
     async def test_publishing_to_nobody_is_an_error(self):
         with self.assertRaises(ValueError):
@@ -64,6 +64,29 @@ class WrongTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await asyncio.wait_for(end, 3), "dropped")
             self.assertEqual(len(self.told), told)
 
+    async def test_words_wait_for_the_move_they_go_with(self):
+        self.robot.mood_sock = f"{self.root}/mood.sock"
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sink:
+            sink.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 18)
+            sink.bind(self.robot.mood_sock)
+            sink.setblocking(False)
+            self.robot.ends.listen("body/gesture")
+            said = []
+
+            async def speak(speech):
+                said.append(await speech.text())
+                return "spoken"
+            self.robot._say_stream = speak
+            await asyncio.sleep(0.25)
+            a, one = self.robot.move("tall"), self.robot.say("tall")
+            b, two = self.robot.move("droop"), self.robot.say("droop")
+            c, three = self.robot.move("small"), self.robot.say("small")
+            for n in range(1, 4):
+                await asyncio.sleep(0.05)
+                self.assertEqual(said, ["tall", "droop", "small"][:n])
+                self.bus.publish("body/gesture", {"name": json.loads(sink.recv(65536))["move"]["name"], "state": "over"}, kind="event")
+            self.assertEqual([await asyncio.wait_for(x, 2) for x in (a, b, c, one, two, three)], ["over"] * 3 + ["spoken"] * 3)
+
     async def test_a_second_movement_waits_and_only_the_newest_does(self):
         self.robot.mood_sock = f"{self.root}/mood.sock"
         sink = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
@@ -82,6 +105,42 @@ class WrongTests(unittest.IsolatedAsyncioTestCase):
         self.bus.publish("body/gesture", {"name": move["name"], "state": "over"}, kind="event")
         self.assertEqual([await asyncio.wait_for(x, 2) for x in (a, b, c)], ["over", "skipped", "over"])
         sink.close()
+
+    async def test_in_its_own_time_every_movement_gets_its_turn_until_it_is_cut_short(self):
+        self.robot.mood_sock = f"{self.root}/mood.sock"
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sink:
+            sink.bind(self.robot.mood_sock)
+            sink.setblocking(False)
+            self.robot.ends.listen("body/gesture")
+            self.robot.unprompted = True
+            a, b, c, d = (self.robot.move({"right": n}) for n in (10, 20, 30, 40))
+            for n in (10, 20):
+                await asyncio.sleep(0.05)
+                move = json.loads(sink.recv(65536))["move"]
+                self.assertEqual(max(f[2] for f in move["frames"]), round(n * 4096 / 360))
+                if n == 20:  # a person speaks: what was still to come is off
+                    self.robot.hush()
+                self.bus.publish("body/gesture", {"name": move["name"], "state": "over"}, kind="event")
+            self.assertEqual([await asyncio.wait_for(x, 2) for x in (a, b, c, d)], ["over", "over", "skipped", "skipped"])
+
+    async def test_hips_is_a_gesture_and_a_long_move_goes_in_parts(self):
+        self.robot.mood_sock = f"{self.root}/mood.sock"
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sink:
+            sink.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 18)
+            sink.bind(self.robot.mood_sock)
+            sink.setblocking(False)
+            self.robot.ends.listen("body/gesture")
+            self.bus.publish("body/gesture", {"name": "-"}, kind="event")
+            await asyncio.sleep(0.25)  # the bus has found the listener
+            story = [{"pose": p, "right": n} for p, n in (("tall", 60), ("crouch", 80), ("recoil", 0), ("aside_right", 60), ("small", 0), ("tall", 90))]
+            for start, count in ((lambda: self.robot.gesture("hips"), 1), (lambda: self.robot.dance("shimmy"), 1), (lambda: self.robot.move(*story), 3)):
+                end = start()
+                for _ in range(count):
+                    await asyncio.sleep(0.05)
+                    move = json.loads(sink.recv(65536))["move"]
+                    self.bus.publish("body/gesture", {"name": move["name"], "state": "over"}, kind="event")
+                self.assertEqual(await asyncio.wait_for(end, 2), "over")
+        self.assertEqual(self.told, [])
 
     async def test_an_invented_gesture_does_not_cost_the_reply(self):
         r = await run('robot.gesture("dreaming")\nprint("went on")\n', {"robot": self.robot})

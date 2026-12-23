@@ -1,7 +1,9 @@
 """Tests for poses in degrees -> the body's keyframes (the rules are moves.rs `check_reach`)."""
 
+import json
 import sys
 import unittest
+from math import ceil, floor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -37,6 +39,76 @@ class MotionTests(unittest.TestCase):
         self.ok(motion.frames([{"nod": 1}], hold=0))
         with self.assertRaises(ValueError):
             motion.frames([{"turn": 100}, {"turn": -100}, {"turn": 100}])
+
+    def test_postures_by_name_turned_and_bent(self):
+        first = motion.frames(["tall"])
+        self.ok(first)
+        self.assertIn([round(37 * motion.COUNTS), 0, 0, round(18 * motion.COUNTS), round(66 * motion.COUNTS)], first)
+        bent = motion.plain({"pose": "droop", "left": 30, "down": 10, "hold": 1})
+        self.assertEqual((bent["turn"], bent["nod"], bent["hold"]), (-30, motion.POSTURES["droop"]["nod"] - 10, 1))
+        with self.assertRaises(ValueError):
+            motion.frames(["heroic"])
+        self.assertEqual(motion.frames([["sad", "stand"]]), motion.frames(["droop", "stand"]))
+
+    def test_any_two_postures_fit_and_long_holds_are_shortened(self):
+        for a in motion.POSTURES:
+            for b in motion.POSTURES:
+                self.ok(motion.frames([{"pose": a, "hold": 6}, {"pose": b, "right": 45, "hold": 6}]))
+
+    def test_aside_turns_the_head_back_as_far_as_the_body_went(self):
+        frames = motion.frames([{"pose": "aside_left", "hold": 1}])
+        self.ok(frames)
+        far = min(frames, key=lambda f: f[2])
+        self.assertEqual((far[1], far[2]), (round(78 * motion.COUNTS), round(-78 * motion.COUNTS)))
+        self.assertEqual(motion.plain({"head_right": 40}), {"tilt": 40})
+
+    def test_hips_swing_while_the_face_stays(self):
+        frames = motion.frames(["hips"])
+        self.ok(frames)
+        self.assertTrue(all(abs(f[1] + f[2]) <= 25 for f in frames))  # the head turns against the base
+        sides = [f[2] > 0 for f in frames if abs(f[2]) > 150]
+        self.assertGreaterEqual(sum(a != b for a, b in zip(sides, sides[1:])), 5)
+        self.ok(motion.frames([{"pose": "hips", "left": 30}, "stand"]))
+
+    def test_shimmy_shakes_the_head_against_the_hips(self):
+        frames = motion.frames(["shimmy"])
+        self.ok(frames)
+        for f in frames:
+            if abs(f[2]) > 100:
+                self.assertLess(f[2] * (f[1] + f[2]), 0)  # where the face points is the other side
+
+    def test_a_named_posture_after_aside_faces_ahead_again(self):
+        self.assertIn(motion._frame(motion.plain("peek") | {}), motion.frames(["aside_left", "peek"]))
+        self.assertNotIn("turn", motion.plain({"down": 5}))  # what is not a posture leaves the rest where it is
+
+    def test_any_pose_blends_with_any_rhythms(self):
+        import itertools
+        for pose in motion.POSTURES:
+            for some in itertools.combinations(motion.RHYTHMS, 2):
+                self.ok(motion.frames([{"pose": pose, "with": list(some)}]))
+        self.ok(motion.frames([{"pose": "tall", "seconds": 0.2, "with": list(motion.RHYTHMS), "beat": 1}]))
+        rising = motion.frames([{"pose": "tall", "seconds": 4, "with": ["hips", "head"], "hold": 1}])
+        on_the_way = [f for f in rising if 200 < f[4] < 600]
+        self.assertTrue(min(f[2] for f in on_the_way) < -80 and max(f[2] for f in on_the_way) > 80)  # it swings while it rises
+        self.assertLess(max(abs(f[2]) for f in motion.frames([{"with": {"hips": 0.4}}])), 100)
+        self.assertEqual(motion.frames([{"pose": "tall", "with": "shimmy"}]), motion.frames([{"pose": "tall", "with": ["hips", "head"]}]))
+        self.ok(motion.frames([{"pose": "tall", "with": "moonwalk"}]))
+
+    def test_slower_when_asked(self):
+        self.assertGreater(len(motion.frames([{"pose": "droop", "seconds": 4}])), len(motion.frames(["droop"])) + 15)
+
+    def test_the_postures_and_the_ways_between_them_are_on_the_reach_map(self):
+        reach = json.loads((Path(__file__).parent.parent / "deploy/reach/lamp-ee17.json").read_text())
+        S, E, runs = reach["axes"]["shoulder"], reach["axes"]["elbow"], reach["safe_pitch_runs"]
+
+        def safe(d):  # degrees from the map's own standing pose
+            s, e, p = 2657 + d["shoulder"] * motion.COUNTS, 2602 + d["elbow"] * motion.COUNTS, 1772 - d["nod"] * motion.COUNTS
+            i, j = (s - S[0]) / (S[1] - S[0]), (e - E[0]) / (E[1] - E[0])
+            return all(any(low <= p <= high for low, high in runs[a][b]) for a in (floor(i), ceil(i)) for b in (floor(j), ceil(j)))
+        for a, x in motion.POSTURES.items():
+            for b, y in motion.POSTURES.items():
+                for k in range(41):
+                    self.assertTrue(safe({j: x[j] + (y[j] - x[j]) * k / 40 for j in ("shoulder", "elbow", "nod")}), (a, b, k))
 
     def test_the_old_form_says_what_is_wrong(self):
         for bad in ([[0.1, 0, 0, 0, 0]], [{"yaw": 3}], []):

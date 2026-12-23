@@ -227,6 +227,15 @@ _LIVE_SAY = re.compile(r"""^(?P<aw>await\s+)?robot\.say\(\s*(?P<f>[fF]?)(?P<q>"|
 _MORE = re.compile(r"\b(say|sleep)\(")
 _CONTINUATION = re.compile(r"^(else|elif|except|finally|case)\b|^[)\]}]")
 _FENCE = re.compile(r"^\s*```")
+_WRAPPED = re.compile(r"\s*(<tool_call>|<function=|</(tool_call|function|parameter|invoke)>|`[^`]+`\s*$)")
+
+
+def _unwrapped(line: str) -> str:
+    """The model sometimes writes its code as a tool call. Taken out when the code in it is whole; else left, to be reported."""
+    if not _WRAPPED.match(line):
+        return line
+    code = re.sub(r"<tool_call>|<function=|</[\w.]+>", "", line).strip().strip("`")
+    return code if not code or "(" in code or code == "pass" else line
 _PROSE = re.compile(r"[A-Z][\w']*,? [\w']+[^=()\[\]{}\n]*(\n|$)")  # a sentence where code should be
 
 
@@ -302,13 +311,13 @@ class StepRunner:
                     self.buf = ""
                     break
                 continue
-            self.code += line + "\n"
+            self.code += _unwrapped(line) + "\n"
         self._queue_complete(final=False)
         self._live_say(self.code[self.done_upto:] + ("" if _FENCE.match(self.buf) else self.buf))
 
     def finish(self) -> None:
         if self.buf and not _FENCE.match(self.buf):
-            self.code += self.buf + "\n"
+            self.code += _unwrapped(self.buf) + "\n"
         self.buf = ""
         self._queue_complete(final=True)
         self.queue.put_nowait(_END)
@@ -333,9 +342,18 @@ class StepRunner:
             self.done_upto += len(chunk)
             self.queue.put_nowait(chunk)
             self._look_ahead(chunk)
+            if final:
+                self._queue_complete(final)  # what is left, if it does not parse, must be reported
             return
-        if final:  # never parsed: report it
+        if final:  # never parsed: report it, unless only the last bracket was forgotten
             self.done_upto += len(pending)
+            for closed in (pending.rstrip() + end for end in (")", "])", "})")):
+                try:
+                    ast.parse(closed)
+                except SyntaxError:
+                    continue
+                pending = closed + "\n"
+                break
             self.queue.put_nowait(pending)
 
     def _look_ahead(self, chunk: str) -> None:

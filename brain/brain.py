@@ -192,8 +192,8 @@ class Brain:
         robot = self.robot
         robot.unprompted = sources == {"moment"} or (sources == {"result"} and robot.unprompted)
         if sources == {"moment"}:
-            highs = highs + [f"(your own time: do one small thing you have not just done, or `pass`. "
-                             f"You may speak: {'yes, one short line' if robot.may_speak() else 'no'}. "
+            highs = highs + [f"(your own time: a mime of one thought, not one you have just played, played with robot.move() and postures only, or `pass`. "
+                             f"{'You may also say one short line. ' if robot.may_speak() else 'No say(), no gesture(), leave the light. '}"
                              f"Lately you did: {'; '.join(self.lately) or 'nothing'})"]
         if sources == {"moment"}:  # its eyes are open in its own time
             await robot.see(3, 4)
@@ -265,8 +265,8 @@ class Brain:
             del self.ctx.messages[-2:]  # nothing happened: leave no trace (the cached prefix is kept)
             self.ctx.save()
             self.pending = notes + self.pending
-        if sources == {"moment"} and (did := re.findall(r"robot\.(\w+\([^)\n]*\))", runner.code)):
-            self.lately = (self.lately + [f"{time.strftime('%H:%M')} {' '.join(did)[:90]}"])[-6:]
+        if sources == {"moment"} and (did := re.findall(r"robot\.(\w+\([^)]*\))", re.sub(r"\s+", " ", runner.code))):
+            self.lately = (self.lately + [f"{time.strftime('%H:%M')} {' '.join(did)[:160]}"])[-6:]
         wish = next((h for h in highs if " heard] " in h[:40] and (self.STANDING.search(h) or self.WAIT.search(h))), "")
         if wish and runner.code.strip().lower() not in ("pass", "") and not runner.errors and not self.SETS.search(runner.code):
             self.emit("high", "result", UNSET)  # words alone do nothing

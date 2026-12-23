@@ -243,6 +243,19 @@ flowchart LR
 
 The brain moves in degrees: `robot.move({"turn": 60, "nod": -15}, {"turn": -60})`, `robot.look(x, y)` (`brain/motion.py`).
 
+A move has two layers, mixed freely:
+
+- **Where the body goes:** degrees, or a named pose: tall, proud, peek, peer, crouch, small, droop, recoil, aside_left, aside_right, stand.
+- **What it does on the way and once there:** `"with"` hips, head, nod, bounce or sway, one or several; `"beat"` is the seconds a swing takes.
+
+```python
+robot.move({"pose": "crouch", "with": "bounce", "hold": 1}, {"pose": "tall", "with": ["hips", "head"]})
+```
+
+Where both together would be too fast for a joint, the swings get smaller. Moves longer than ten seconds go in parts, and words said after
+a move wait until it begins. In its free moments the lamp uses this as a mime: one thought, no words, no light.
+`scripts/poses_test.py` plays the poses slowly on a real lamp and compares the joints with what was asked.
+
 The production tool also computes the full five-joint map (`map5.npz`, never committed). The file here is its export, which judges the
 base's turn and the head's tilt each with the other straight. What that leaves out can only be the shade against the base with both
 turned, so it was computed from the CAD for all 4.0 million poses this map allows: 17.9 mm at the closest, against 18.0 mm with one of
@@ -274,7 +287,7 @@ The page is plain http on the local network behind the code: anyone on that netw
 ## Limits enforced in code, not in the prompt
 
 **For people**
-- Unprompted remarks: one an hour, only with someone there, never 22:00 to 07:00 (all three can be changed on the control page).
+- Unprompted remarks: none unless allowed on the control page; then only with someone there, and never 22:00 to 07:00.
 - The microphone closes after 8 to 10 s of silence, and after 20 s whatever happens.
 - The privacy slide shuts the camera and clears its frames.
 - "Stop moving by yourself" is remembered across restarts.
@@ -363,6 +376,8 @@ python3 brain/bench/clients.py judge /tmp/talks.jsonl && python3 brain/bench/cli
 
 First run, 23 December 2026: 68% of 751 requests fully done, 21% partly, 3.0 of 5 overall. Most often wrong: promising music or sounds it
 cannot make, clock times worked out in seconds, "tomorrow at seven" kept as every day, and Hanoi for a city nobody had named (since mended).
+
+`python3 brain/bench/mime.py` gives ten pretend lamps five free moments each and prints what they would play.
 
 ### Without a lamp
 
