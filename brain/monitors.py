@@ -299,7 +299,8 @@ class Monitors:
         ACTED.discard(m.name)
         try:
             m.fired += 1
-            await asyncio.wait_for(m.fn(*args), timeout=10)
+            async with asyncio.timeout(10):  # wait_for makes a task of it on Python 3.11, which then looks like one of the brain's own
+                await m.fn(*args)
         except asyncio.CancelledError:
             raise
         except Exception as e:  # noqa: BLE001

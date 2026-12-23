@@ -383,6 +383,18 @@ cannot make, clock times worked out in seconds, "tomorrow at seven" kept as ever
 
 `python3 brain/bench/mime.py` gives ten pretend lamps five free moments each and prints what they would play.
 
+### Dances, and two lamps together
+
+`demo/run xmas` (or `own`, `529`, `hips`, `duet`) plays a show; asked aloud, the brain calls `dance_529()`, `dance_xmas()` or `dance_duet()`.
+Tracks that are not ours are not in this repository: they go in `demo/private/`, which git ignores.
+
+For the duet each lamp needs `/var/lib/lite-brain/duet.json`: `{"partner": "lamp-75c9.local", "side": "left"}` (the side as you look at them).
+`lite-duet.service` waits for the partner. One lamp invites, the other answers with the time it will start by its own clock; 40 quick messages tell
+how far the two clocks are apart, and then each keeps to the timeline by itself (`demo/meet.py`). Measured on two lamps over Wi-Fi: every part began
+within 3 ms of its time. If the other lamp does not answer, neither dances. Leave two lamp-lengths between them: they cannot sense each other.
+
+For another lamp than the one in `.env`: `LAMP=75c9 scripts/deploy lite-brain`.
+
 ### Without a lamp
 
 `scripts/sim` runs the lamp on this computer and opens its control page, with the lamp drawn on it. `--fresh` starts it

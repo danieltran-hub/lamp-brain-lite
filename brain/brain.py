@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from bus import Bus  # noqa: E402
 from context import Context, Memory  # noqa: E402
+from dances import Dances  # noqa: E402
 from defaults import DEFAULT_MONITORS, FORMER  # noqa: E402
 from nightly import Nightly  # noqa: E402
 from deep import Deep  # noqa: E402
@@ -50,6 +51,9 @@ def clock() -> str:
 
 SILENT = ("you stayed silent, but they typed that to you or called you by name, and are waiting. Answer them now in a sentence; "
           "if you are not sure what they mean, say what you do know about it and ask")
+
+
+UNHEARD = "It broke before you said a word: they are waiting. Do what is still undone and answer them now; `pass` leaves them with nothing"
 
 
 UNSET = ("you set nothing, so nothing will happen later. If they asked for something to be done after some time, at a time, or when "
@@ -82,7 +86,7 @@ class Brain:
                          "tell_when_back": self.tell_when_back, "asyncio": asyncio, "remember": self.memory.remember,
                          "Pass": None, "clock": clock, "__name__": "kernel"}
         self.web = Web()
-        self.ns |= {"web": self.web, "weather": self.web.weather}
+        self.ns |= {"web": self.web, "weather": self.web.weather} | Dances(self.robot).api()
         self.ns.update(self.monitors.api())
         self.watcher = Watcher(self.bus, self.emit, self.monitors, Deep(), self.llm, self.install, self.state / "watch.json", log)
         self.ns["watch"] = lambda what: self.watcher.watch(with_words(
@@ -287,7 +291,8 @@ class Brain:
                  if runner.printed and not answered else []) + \
                 (["you have that output above, printing it again shows nothing new: answer from it now"]
                  if stuck and not runner.printed else []) + \
-                (["error: " + "; ".join(runner.errors)[:500]] if runner.errors else [])
+                (["error: " + "; ".join(runner.errors)[:500]] if runner.errors else []) + \
+                ([UNHEARD] if runner.errors and "heard" in sources and not any(map(say.search, runner.did)) else [])
         if robot.frames:
             seen, robot.frames = robot.frames, []
             pics = [f for f in seen if f.get("jpeg")]
@@ -469,9 +474,19 @@ class Brain:
         self.robot.ends.listen("voice/say_done")
         await self.load_kernel()
         self.watcher.resume()
-        await self.llm.warm(self.ctx.system, self.ctx.messages)
-        log(f"ready: {self.ctx.tokens()} tokens of context, ttft {self.llm.last_ttft_ms:.0f} ms")
-        await asyncio.gather(self.event_loop(), self.housekeeping(), self.show_running(), self.stops())
+        await asyncio.gather(self.event_loop(), self.housekeeping(), self.show_running(), self.stops(), self.first_warm())
+
+    async def first_warm(self) -> None:
+        """As the lamp is switched on the brain is up some seconds before the network."""
+        said = None
+        while True:
+            try:
+                await asyncio.wait_for(self.llm.warm(self.ctx.system, self.ctx.messages), 30)
+                return log(f"ready: {self.ctx.tokens()} tokens of context, ttft {self.llm.last_ttft_ms or 0:.0f} ms")
+            except Exception as e:  # noqa: BLE001
+                if said != (said := type(e).__name__):
+                    log("the model cannot be reached yet, tried again until it can:", said, e)
+                await asyncio.sleep(2)
 
 
 async def main() -> None:
@@ -482,9 +497,13 @@ async def main() -> None:
     for s in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(s, stop.set)
     task = asyncio.ensure_future(brain.run())
-    await stop.wait()
-    task.cancel()
+    stopped = asyncio.ensure_future(stop.wait())
+    await asyncio.wait({task, stopped}, return_when=asyncio.FIRST_COMPLETED)
     brain.bus.close()
+    if not stopped.done():  # a brain without its loops looks alive and is not: out, and systemd starts it again
+        log("the brain broke off:", repr(task.exception()))
+        sys.exit(1)
+    task.cancel()
 
 
 if __name__ == "__main__":

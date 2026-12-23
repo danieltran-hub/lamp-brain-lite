@@ -95,6 +95,18 @@ CASES = [
     ("dim purple", [], "make the light purple and dim", lambda d: (d.last("light/command") or {}).get("colour") == "purple" and d.last("light/command")["level"] <= 2),
     ("light off", [], "turn off the light", lambda d: (d.last("light/command") or {}).get("on") is False or effect(d, effect=lambda e: e == "off")),
     ("dance and light", [], "dance for me and make the light pink", lambda d: "dance_" in str(d) and "pink" in str(d)),
+    ("tiktok dance", [], "dance a tiktok viral", lambda d: d.last("dance_529") is not None),
+    ("viral dance", [], "hey can you do that viral dance from TikTok?", lambda d: d.last("dance_529") is not None),
+    ("529", [], "do the 529 shake", lambda d: d.last("dance_529") is not None),
+    ("dance with music", [], "dance with some music please", lambda d: d.last("dance_529") is not None),
+    ("christmas dance", [], "do a christmas dance", lambda d: d.last("dance_xmas") is not None),
+    ("xmas music", [], "play some xmas music and dance", lambda d: d.last("dance_xmas") is not None),
+    ("jingle bells", [], "can you dance to jingle bells?", lambda d: d.last("dance_xmas") is not None),
+    ("merry christmas", [], "merry christmas little lamp!", lambda d: d.last("dance_xmas") is None and d.said()),
+    ("duet", [], "dance together with the other lamp", lambda d: d.last("dance_duet") is not None),
+    ("dance with your friend", [], "can you and your friend do a dance for us?", lambda d: d.last("dance_duet") is not None),
+    ("dance with me, a person", [], "come on, dance with me!", lambda d: d.last("dance_duet") is None and "dance" in str(d)),
+    ("a waltz, not the viral one", [], "dance a waltz for me", lambda d: "dance_waltz" in str(d) and d.last("dance_529") is None),
     ("nod", [], "nod your head please", lambda d: bool(d.last("body"))),
     ("look left", [], "look to your left", lambda d: any(f[2] < 0 for w, b in d if w == "body" and "move" in b for f in b["move"]["frames"])),
     ("volume", [], "set your volume to 40", lambda d: (d.last("settings/command") or {}).get("volume") == 40),
@@ -172,7 +184,7 @@ async def one(env, case, n) -> dict:
                            "read": staticmethod(fake("read", "Nothing more."))})
     slow = type("Slow", (), {"ask": staticmethod(fake("slow", "accepted")), "jobs": staticmethod(lambda: [])})
     monitors = Monitors(bus, robot.emit, f"{root}/monitors.json")
-    ns = {"robot": robot, "web": web, "slow": slow, "weather": fake("weather", "24 degrees with light rain"),
+    ns = {"robot": robot, "web": web, "slow": slow, "weather": fake("weather", "24 degrees with light rain"), "dance_529": fake("dance_529", "danced"), "dance_xmas": fake("dance_xmas", "danced"), "dance_duet": fake("dance_duet", "danced"),
           "asyncio": asyncio, "remember": fake("remember", "kept"), "tell_when_back": fake("kept", "kept"), "clock": lambda: "2:09 PM", "__name__": "kernel"}
     ns |= monitors.api() | {"watch": fake("watch", "being set up"), "stop": fake("stop", True)}
     MAY_WATCH.set(False)

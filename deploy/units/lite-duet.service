@@ -1,0 +1,17 @@
+[Unit]
+Description=lite: waits for the partner lamp to ask for a dance together (demo/duet.py)
+PartOf=lite.target
+After=lite-bus.service network-online.target
+ConditionPathExists=/var/lib/lite-brain/duet.json
+ConditionPathExists=/opt/lite/demo/duet.py
+
+[Service]
+UMask=0007
+Environment=PAI_BUS_ROOT=/run/pai-bus
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/lite/.venv/bin/python /opt/lite/demo/duet.py wait
+Restart=always
+RestartSec=5s
+
+[Install]
+WantedBy=lite.target

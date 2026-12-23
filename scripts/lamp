@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
+[ -z "${LAMP:-}" ] || LAMP_HOST=lamp-$LAMP.local  # LAMP=75c9 scripts/lamp ...: another lamp than the usual one
 SSH="sshpass -p $LAMP_PASS ssh -q -o PubkeyAuthentication=no -o PreferredAuthentications=password -o StrictHostKeyChecking=accept-new ${JUMP_HOST:+-J $JUMP_HOST}"
 if [ "${1:-}" = "--sync" ]; then
   shift
