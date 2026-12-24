@@ -24,11 +24,12 @@ sys.path.insert(0, str(Path(__file__).parent))
 from bus import Bus  # noqa: E402
 from context import Context, Memory  # noqa: E402
 from dances import Dances  # noqa: E402
-from defaults import DEFAULT_MONITORS, FORMER  # noqa: E402
+from defaults import DEFAULT_MONITORS, GONE  # noqa: E402
 from nightly import Nightly  # noqa: E402
 from deep import Deep  # noqa: E402
 from running import Running  # noqa: E402
 from web import CREDENTIAL, Web  # noqa: E402
+from lamps import Lamps  # noqa: E402
 from llm import LLM, load_env  # noqa: E402
 from monitors import MAY_WATCH, Monitors  # noqa: E402
 from prompt import PERSONA_AND_API  # noqa: E402
@@ -73,6 +74,7 @@ class Brain:
         self.digest_after = 0.0
         self.events: asyncio.Queue = asyncio.Queue()
         self.robot = Robot(self.bus, self.emit)
+        self.dances = Dances(self.robot)
         self.monitors = Monitors(self.bus, self.emit, str(self.state / "monitors.json"), DEFAULT_MONITORS)
         self.memory = Memory(str(self.state / "memory.json"))
         self.ctx = Context(PERSONA_AND_API, self.memory,
@@ -83,10 +85,11 @@ class Brain:
         self.kept_file = self.state / "kept.json"  # things to tell once someone is there
         self.kept: list[str] = json.loads(self.kept_file.read_text()) if self.kept_file.exists() else []
         self.ns: dict = {"robot": self.robot, "slow": SlowBrain(self.bus, self.emit),
+                         "tell_lamps": Lamps(self.bus, self.emit).tell,
                          "tell_when_back": self.tell_when_back, "asyncio": asyncio, "remember": self.memory.remember,
                          "Pass": None, "clock": clock, "__name__": "kernel"}
         self.web = Web()
-        self.ns |= {"web": self.web, "weather": self.web.weather} | Dances(self.robot).api()
+        self.ns |= {"web": self.web, "weather": self.web.weather} | self.dances.api()
         self.ns.update(self.monitors.api())
         self.watcher = Watcher(self.bus, self.emit, self.monitors, Deep(), self.llm, self.install, self.state / "watch.json", log)
         self.ns["watch"] = lambda what: self.watcher.watch(with_words(
@@ -119,6 +122,8 @@ class Brain:
 
     # ---- events -----------------------------------------------------------------
     def emit(self, priority: str, source: str, text: str) -> None:
+        if source == "heard" and self.dances.is_a_lamp(text):
+            priority, text = "low", f"another lamp, in what you do at the same time: {text}"  # not a person: nothing to stop for, nothing to answer
         self.events.put_nowait((priority, source, text, time.time(), time.monotonic()))
 
     def _line(self, src: str, text: str, at: float) -> str:
@@ -352,13 +357,12 @@ class Brain:
 
     def kernel_state(self) -> str:
         own = [f"{m.describe()}\n{m.source}" for n, m in self.monitors.all.items() if n not in DEFAULT_MONITORS]
-        built = [f"{m.describe()}\n{m.source}" for n, m in self.monitors.all.items() if n in DEFAULT_MONITORS]
         left = [f"{d['name']}, since {time.strftime('%a %d %b %H:%M', time.localtime(d['since']))}: {d['note']}" for d in self.running.left()]
         helpers = [s for n, s in self.helpers.items() if n not in self.monitors.all]
         return "\n\n".join(["## Your schedule: the timers and watches people asked you for. Asked about plans, reminders or the schedule, "
                             "this is it, with what was added or stopped since in the conversation"] + (own or ["(empty)"])
                            + (["## Running in the background: loops you started; stop(\"name\") ends one", *left] if left else [])
-                           + ["## built-in monitors"] + built + (["## helpers"] + helpers if helpers else []))
+                           + ["## built-in monitors: " + ", ".join(n for n in self.monitors.all if n in DEFAULT_MONITORS)] + (["## helpers"] + helpers if helpers else []))
 
     def stop_any(self, name) -> bool:
         """A timer, a monitor, or a loop its code left running."""
@@ -453,17 +457,18 @@ class Brain:
 
     async def load_kernel(self) -> None:
         """Bring back saved monitors (or the defaults on a first start)."""
-        sources = self.monitors.saved_sources()
-        # A default is offered once: one the brain stopped stays stopped, a new one is added.
-        offered_file = self.state / "defaults_offered.json"
-        offered = json.loads(offered_file.read_text()) if offered_file.exists() else []
-        sources |= {n: s for n, s in DEFAULT_MONITORS.items() if n not in offered and n not in sources}
-        sources |= {n: DEFAULT_MONITORS[n] for n, old in FORMER.items() if sources.get(n) in old}
-        sources["heard"] = DEFAULT_MONITORS["heard"]  # cannot be stopped, and always the present one
+        saved = self.monitors.saved_sources()
+        before = self.state / "defaults_offered.json"  # until 2026-12-24 the built-in ones were saved too, and one that is missing was stopped
+        if before.exists():
+            offered = json.loads(before.read_text())
+            saved = {n: s for n, s in saved.items() if n not in GONE} | {n: "" for n in offered if n in DEFAULT_MONITORS and n not in saved}
+        self.monitors.off = {n for n, s in saved.items() if not s and n in DEFAULT_MONITORS} - {"heard"}  # "heard" cannot be stopped
+        sources = {n: s for n, s in DEFAULT_MONITORS.items() if n not in self.monitors.off} | {n: s for n, s in saved.items() if s and n not in DEFAULT_MONITORS}
         for name, src in sources.items():
             if errors := await self.install(src):
                 log(f"monitor {name} did not load: {errors}")
-        offered_file.write_text(json.dumps(sorted(set(offered) | set(DEFAULT_MONITORS))))
+        self.monitors._save()
+        before.unlink(missing_ok=True)
         self.ctx.kernel_state = self.kernel_state()
         self.ctx.system = self.ctx._system()
         log("kernel:", ", ".join(self.monitors.all))
@@ -474,7 +479,7 @@ class Brain:
         self.robot.ends.listen("voice/say_done")
         await self.load_kernel()
         self.watcher.resume()
-        await asyncio.gather(self.event_loop(), self.housekeeping(), self.show_running(), self.stops(), self.first_warm())
+        await asyncio.gather(self.event_loop(), self.housekeeping(), self.show_running(), self.stops(), self.first_warm(), self.dances.run())
 
     async def first_warm(self) -> None:
         """As the lamp is switched on the brain is up some seconds before the network."""

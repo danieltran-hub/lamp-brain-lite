@@ -130,7 +130,7 @@ class World:
         ns = {k: kind(k) for k in KINDS}
         asks = types.SimpleNamespace(search=lambda *a: Ready("results"), read=lambda *a: Ready("a page"))
         return ns | {"__builtins__": vars(builtins) | {"__import__": imports}, "__name__": "kernel", "robot": Robot(),
-                     "wake": act("wake"), "note": lambda text: None, "latest": lambda t, max_age_s=None: self.states.get(t),
+                     "wake": act("wake"), "tell_lamps": act("tell_lamps"), "note": lambda text: None, "latest": lambda t, max_age_s=None: self.states.get(t),
                      "remember": lambda t: None, "stop": self.stop, "tell_when_back": act("tell_when_back"), "web": asks, "asyncio": fake["asyncio"],
                      "slow": types.SimpleNamespace(ask=act("slow.ask")), "weather": lambda *a: Ready("24 degrees with light rain")}
 

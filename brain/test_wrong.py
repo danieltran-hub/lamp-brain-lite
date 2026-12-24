@@ -66,24 +66,38 @@ class WrongTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await asyncio.wait_for(end, 3), "dropped")
             self.assertEqual(len(self.told), told)
 
-    async def test_a_saved_default_is_renewed_unless_it_was_changed(self):
-        from brain import Brain
-        from defaults import DEFAULT_MONITORS, FORMER
-        old = FORMER["moment"][0]
-        for saved, now in ((old, DEFAULT_MONITORS["moment"]), (old.replace("a free", "a rare"), old.replace("a free", "a rare"))):
-            with tempfile.TemporaryDirectory(dir="/tmp") as state:
-                b = Brain({"BRAIN_STATE": state, "ANTHROPIC_API_KEY": "x", "ANTHROPIC_BASE_URL": "http://127.0.0.1:9", "ANTHROPIC_BASE_MODEL": "x"})
-                b.monitors.saved_sources = lambda saved=saved: {"moment": saved}
-                got = {}
+    async def test_built_in_monitors_are_never_saved_and_a_stopped_one_stays_stopped(self):
+        from defaults import DEFAULT_MONITORS
+        mine = '@every(3600)\nasync def air():\n    note("air")'
+        with tempfile.TemporaryDirectory(dir="/tmp") as state:
+            saved, offered = Path(state) / "monitors.json", Path(state) / "defaults_offered.json"
+            # as a lamp has it from before: an old copy, ones that are gone, "touched" stopped, and one a person asked for
+            saved.write_text(json.dumps({"heard": "old", "moment": "old", "slow_result": "old", "other_lamps": "old", "slow_update": "old", "presence": "old", "reminders": "old", "air": mine}))
+            offered.write_text(json.dumps([*DEFAULT_MONITORS, "presence", "reminders"]))
 
-                async def install(src):
-                    got[src] = True
-                    return []
-                b.install = install
+            async def start():
+                b = Brain({"BRAIN_STATE": state, "ANTHROPIC_API_KEY": "x", "ANTHROPIC_BASE_URL": "http://127.0.0.1:9", "ANTHROPIC_BASE_MODEL": "x"})
                 await b.load_kernel()
-                self.assertIn(now, got)
-                self.assertEqual(sum("life/moment" in s for s in got), 1)
+                return b
+
+            async def end(b):
+                for m in b.monitors.all.values():
+                    m.task.cancel()
                 b.bus.close()
+            with mock.patch("brain.Bus", lambda name, *_: Bus(name, self.root)):
+                from brain import Brain
+                b = await start()
+                self.assertEqual(set(b.monitors.all), set(DEFAULT_MONITORS) - {"touched"} | {"air"})
+                self.assertEqual(b.monitors.all["slow_result"].source.strip(), DEFAULT_MONITORS["slow_result"].strip())
+                self.assertEqual((set(json.loads(saved.read_text())), offered.exists()), ({"touched", "air"}, False))
+                self.assertIn("built-in monitors: heard", b.kernel_state())
+                self.assertNotIn("async def heard", b.kernel_state())
+                self.assertIn("async def air", b.kernel_state())
+                b.stop_any("moment")
+                await end(b)
+                b = await start()
+                self.assertEqual(set(b.monitors.all), set(DEFAULT_MONITORS) - {"touched", "moment"} | {"air"})
+                await end(b)
 
     async def test_a_free_moment_brings_the_poses_of_the_feeling(self):
         from defaults import DEFAULT_MONITORS
@@ -135,7 +149,7 @@ class WrongTests(unittest.IsolatedAsyncioTestCase):
             b, told = self.brain(code), []
             b.emit = b.robot.emit = lambda *a: told.append(a[2])
 
-            async def speak(speech):
+            async def speak(speech, at=None):
                 await speech.text()
                 return "spoken"
             b.robot._say_stream = speak
@@ -168,7 +182,7 @@ class WrongTests(unittest.IsolatedAsyncioTestCase):
             self.robot.ends.listen("body/gesture")
             said = []
 
-            async def speak(speech):
+            async def speak(speech, at=None):
                 said.append(await speech.text())
                 return "spoken"
             self.robot._say_stream = speak
@@ -242,27 +256,26 @@ class WrongTests(unittest.IsolatedAsyncioTestCase):
         self.robot.gesture = lambda name: did.append(name) or asyncio.ensure_future(asyncio.sleep(0.01, "over"))
         with tempfile.TemporaryDirectory() as empty, mock.patch("dances.DEMO", Path(empty)):
             first, second = dances.dance_529(), dances.dance_529()
-            self.assertIs(first, second)
-            self.assertEqual((await first, did, self.told[0][0]), ("over", ["shimmy"], "low"))
+            self.assertEqual((await first, await second, did, self.told[0][0]), ("over", "over", ["shimmy"], "low"))
 
-    async def test_a_duet_without_the_other_lamp_is_told_and_not_danced(self):
-        dances, asked = Dances(self.robot), []
+    async def test_a_duet_whose_song_is_not_here_is_told_and_not_danced(self):  # with other lamps: test_invitations.py
+        with tempfile.TemporaryDirectory() as empty, mock.patch("dances.DEMO", Path(empty)):
+            self.assertEqual(await Dances(self.robot).invite("dance_duet"), 0)
+        self.assertEqual(self.told[0][0], "high")
 
-        class Show:
-            async def wait(self):
-                return 3
+    async def test_a_show_runs_as_a_unit_of_its_own(self):
+        asked, dances = [], Dances(self.robot)
 
         async def run(*command):
-            asked.append(command[-3:])
-            return Show()
-        self.assertEqual(await dances.dance_duet(), "no partner")  # none is set up
-        with tempfile.TemporaryDirectory() as at, mock.patch("dances.DEMO", Path(at)), mock.patch("dances.PARTNER", Path(at) / "duet.py"), \
-                mock.patch("dances.asyncio.create_subprocess_exec", run), mock.patch.object(self.robot.bus, "has_listener", lambda _: True):
-            (Path(at) / "duet.py").touch(), (Path(at) / "private").mkdir(), (Path(at) / "private/battle.wav").touch()
-            self.assertEqual(await dances.dance_duet(), "no partner")
-            self.assertEqual(asked, [(str(Path(at) / "duet.py"), "lead", "battle")])
-        self.assertEqual([t[0] for t in self.told], ["high", "high"])
-        self.assertIn("did not answer", self.told[1][2])
+            asked.append(command[-8:])
+            return mock.Mock(wait=lambda: asyncio.sleep(0, 0))
+        dances.invitations.place = {"c0de": (1, 3)}.get
+        with mock.patch("dances.asyncio.create_subprocess_exec", run), mock.patch.object(self.robot.bus, "has_listener", lambda _: True), \
+                mock.patch.object(dances, "side", lambda: "left"):
+            self.assertEqual(await dances.perform([{"dance_duet": True}], "c0de", 12.5, False), 0)
+            self.assertEqual(asked[0][1:], ("/opt/lite/demo/duet.py", "12.5", "battle", "1", "3", "follow", "left"))
+            self.assertEqual(await dances.perform([{"dance_duet": True}]), 0)  # no invitation: alone
+        self.assertEqual(asked[1][3:], ("battle", "0", "1", "lead", "left"))
 
     async def test_switched_on_before_the_network_it_hears_and_is_ready_when_the_network_is_there(self):
         import brain as brain_module

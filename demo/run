@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# demo/run [529|battle]: the dance for a video. The lamp gets up, dances, jokes and bows. Clear the space around it first.
-# 529: the 529 shake, 16 s, to the track in demo/private. battle: with the partner lamp beside it, both as installed in /opt/lite/demo (demo/sync), 32 s.
+# demo/run [529|battle [LAMP]]: the dance for a video. The lamp gets up, dances, jokes and bows. Clear the space around it first.
+# 529: the 529 shake, 16 s, to the track in demo/private. battle: its brain asks another lamp, LAMP or whoever is near, 32 s; both as
+# installed in /opt/lite/demo (demo/sync).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ "${1:-}" != duet ] || shift  # as it was called before: demo/run duet battle
 case "${1:-529}" in
   battle)
-    # interrupted, the connection ends, and with it what the lamp reads: then both lamps stop
-    exec scripts/lamp 'sudo -n env PAI_BUS_ROOT=/run/pai-bus PYTHONUNBUFFERED=1 DUET_LEASH=1 /opt/lite/.venv/bin/python /opt/lite/demo/duet.py lead battle; sudo -n systemctl start lite-voice' < <(exec sleep 300 2>/dev/null) ;;
+    # interrupted, the connection ends, and with it what ask.py reads: then both lamps stop
+    exec scripts/lamp "sudo -n env PAI_BUS_ROOT=/run/pai-bus PYTHONUNBUFFERED=1 /opt/lite/.venv/bin/python /opt/lite/demo/ask.py ${2:-}" < <(exec sleep 300 2>/dev/null) ;;
   529)
     python3 demo/over.py
     scripts/lamp --sync demo

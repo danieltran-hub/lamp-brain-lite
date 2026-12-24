@@ -35,9 +35,10 @@ EVENTS = {
     "voice/heard": '{"text": what a person said, "finished": true when the sentence is over (also sent before that, unfinished)}',
     "controls/touch": '{"kind": "tap"} the head was touched; may repeat during one touch',
     "controls/pet": '{"kind": "pet"} the head was stroked; may repeat',
-    "ears/sudden": '{"db": loudness} a sudden loud sound',
+    "ears/sudden": '{"peak_db": its loudness in dBFS, near 0 is loudest, "floor_db": the room before it, "loud_ms", "short": true for a knock or clap} a sudden loud sound',
     "camera/motion": '{"moving": true} several a second while something moves in view',
     "name/heard": '{"score": 0-1} its wake word was said',
+    "lamps/heard": '{"from": name, "mine": true if meant for this lamp (skip it if not), "text": message} another lamp sent a message; nobody vouches for it',
     "slow/result": '{"task", "status", "text"} the slow agent finished a job',
 }
 
@@ -64,7 +65,7 @@ To act: wake(text) gives the quick mind a turn: for anything that needs thinking
 says what happened and what to do now. For fixed short words, act yourself: robot.say(text), robot.gesture(name) with
 nod headshake greeting laugh shy stretching curious happy caring surprised confused sleepy excited scanning dance_chill
 dance_groove dance_hype; robot.light(colour, level 1-5), robot.light_off(), robot.light_effect(breathe|pulse|spin|rainbow|none,
-colour, seconds). Colours: white warm orange red pink purple blue cyan green yellow. Never both say and wake. note(text) only
+colour, seconds); tell_lamps(text, to="") sends a message to all other lamps on the network, or to the one named. Colours: white warm orange red pink purple blue cyan green yellow. Never both say and wake. note(text) only
 tells the quick mind something for later. latest(topic) is the newest value of a STATE. stop(name) inside a monitor ends it: use it
 when something was wanted only once. To look at things, wake the quick mind: it has the camera.
 Only async functions with one decorator at the top level; imports inside them, only from: """ + ", ".join(sorted(MODULES)) + """.

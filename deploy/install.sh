@@ -78,10 +78,10 @@ install -m 0644 deploy/units/* /etc/systemd/system/
 [ "$OWNER" = lampos ] || sed -i "s/lampos/$OWNER/g" /etc/systemd/system/lite-*.service
 systemctl daemon-reload
 systemctl enable lite.target lite-bus.service lite-body.service lite-controls.service lite-name.service \
-  lite-ears.service lite-air.service lite-voice.service lite-light.service lite-camera.service lite-life.service lite-slow.service lite-hermes.service lite-panel.service lite-brain.service
+  lite-ears.service lite-air.service lite-voice.service lite-light.service lite-camera.service lite-life.service lite-lamps.service lite-slow.service lite-hermes.service lite-panel.service lite-brain.service
 systemctl stop 'lite-*.service' 2>/dev/null || true
 rm -rf /run/pai-bus /run/pai-body
 systemctl restart lite-bus.service
-systemctl restart lite-panel lite-body lite-controls lite-ears lite-air lite-light lite-voice lite-name lite-camera lite-life lite-slow lite-hermes lite-brain
+systemctl restart lite-panel lite-body lite-controls lite-ears lite-air lite-light lite-voice lite-name lite-camera lite-life lite-lamps lite-slow lite-hermes lite-brain
 sleep 3
 systemctl --no-pager --plain list-units 'lite-*' | head -20

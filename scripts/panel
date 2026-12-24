@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Open the lamp's control page in the browser, signed in. Prints the address and code too, for a phone.
+# LAMP=75c9 scripts/panel: another lamp than the usual one. BROWSER=Safari scripts/panel: another browser.
 cd "$(dirname "$0")/.."
-. ./.env
-code=$(scripts/lamp "sudo -n sed -E 's/.*\"code\": *\"([a-z0-9]+)\".*/\\1/' /var/lib/lite-panel/access.json" 2>/dev/null | tail -1)
-[ -n "$code" ] || { echo "could not read the lamp's code; is lite-panel running?"; exit 1; }
-echo "http://$LAMP_HOST/   code: $code"
-open "http://$LAMP_HOST/#code=$code" 2>/dev/null || true
+# the lamp says its own address: a phone may not know its name
+read -r host code <<< "$(scripts/lamp "echo \$(ip -4 route get 1.1.1.1 | sed -nE 's/.* src ([0-9.]+).*/\\1/p') \$(sudo -n sed -nE 's/.*\"code\": *\"([a-z0-9]+)\".*/\\1/p' /var/lib/lite-panel/access.json)" 2>/dev/null | tail -1)"
+[ -n "$code" ] || { echo "could not read the lamp's address and code; is lite-panel running?"; exit 1; }
+echo "http://$host/   code: $code"
+open ${BROWSER:+-a "$BROWSER"} "http://$host/#code=$code" 2>/dev/null || true

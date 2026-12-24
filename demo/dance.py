@@ -68,8 +68,9 @@ async def play(path: str) -> tuple[subprocess.Popen, float]:
     return song, time.monotonic()
 
 
-async def dance_529():
-    """The 529 shake (529摇), the viral dance, with the whole body; 16 s."""
+async def dance_529(begins: float | None = None, leads: bool = True):
+    """The 529 shake (529摇), the viral dance, with the whole body; 16 s. begins: when the music does, by the crystal, for several lamps at once; the one
+    who leads plays it, all dance the same."""
     from bus import Bus
     one = BEAT * STEP_MS / 1000  # seconds a beat
     from robot import Robot
@@ -89,7 +90,16 @@ async def dance_529():
         subprocess.run(["systemctl", "stop", "lite-voice"], check=True)
         await asyncio.sleep(1)
         robot.light("red", 5)
-        song, start = await play(str(Path(__file__).resolve().parent / SONG))
+        path = Path(__file__).resolve().parent / SONG
+        if begins is None:
+            song, start = await play(str(path))
+        else:
+            import duet  # it imports this one
+            sound = duet.mixed([path]) if leads else b""
+            await asyncio.sleep(max(0, begins - duet.now() - 2))
+            if leads:
+                song = await duet.music(sound, begins)
+            start = time.monotonic() + begins - duet.now()
         first = start + LEAD
         # the hip is out half a beat after a swing begins, and the lag later: that is to be on the beat
         for n, part in enumerate(PARTS):
@@ -104,7 +114,8 @@ async def dance_529():
         robot.light("warm", 5)
         robot.light_effect("rainbow", speed=2)
         print("bow:", await robot.move({"pose": "droop", "seconds": 0.5, "hold": 0.8}))
-        song.wait(10)
+        if song:
+            await asyncio.to_thread(song.wait, 10)
     finally:
         if song and song.poll() is None:
             song.kill()
@@ -112,16 +123,16 @@ async def dance_529():
         if not still:
             robot.still(False)
         robot.light(was.get("colour") or "warm", was.get("level") or 3)
-        if song and song.returncode == 0:  # over to the end: the rainbow stays a little, then its light from before
+        if not song or song.returncode == 0:  # over to the end: the rainbow stays a little, then its light from before
             robot.light_effect("rainbow", seconds=5, speed=2)
         await asyncio.sleep(0.5)
         bus.close()
 
 
-async def main():
+async def main(start: str = "", does: str = "lead"):
     asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)  # stopped half way: tidy up all the same
-    await dance_529()
+    await dance_529(float(start) if start else None, does == "lead")
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(main(*sys.argv[1:]))

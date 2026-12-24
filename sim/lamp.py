@@ -1,7 +1,7 @@
 """A simulated lamp: the real brain, life, light and control page on this computer, and stand-ins for
 the hardware. `scripts/sim` starts it and opens the page.
 
-  real         brain.py, life_io.py (own processes), light_io.py and panel_io.py (here), the models
+  real         brain.py, life_io.py, lamps_io.py (own processes; its messages reach only lamps simulated on this computer), light_io.py and panel_io.py (here), the models
   stands in    voice (you type, it shows and can speak in the browser), body (plays the lamp's own clips and
                moves, without its reach map or its servos' limits), touch, sound, air, slide, camera, slow brain
 
@@ -36,6 +36,21 @@ os.environ |= {"PAI_BUS_ROOT": str(ROOT / "bus"), "BODY_MOOD_SOCK": str(ROOT / "
                "PYTHONDONTWRITEBYTECODE": "1", "BRAIN_STATE": str(STATE / "brain"), "LIFE_STATE": str(STATE / "life"),
                "PANEL_STATE": str(STATE / "panel"), "PANEL_HOST": "127.0.0.1", "TMPDIR": str(ROOT)}
 os.environ.setdefault("PANEL_PORT", "8720")
+LAMPS = range(7756, 7760)  # as many simulated lamps can hear each other
+
+
+def _free(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.bind(("0.0.0.0", port))
+        except OSError:
+            return False
+        return True
+
+
+os.environ["LAMPS_PORT"] = str(next(filter(_free, LAMPS), LAMPS[-1]))
+os.environ["LAMPS_TO"] = ",".join(f"127.0.0.1:{p}" for p in LAMPS)  # never the real lamps on this network
+os.environ.setdefault("LAMPS_NAME", f"sim-{int(os.environ['LAMPS_PORT']) - LAMPS[0] + 1}")
 os.environ.setdefault("LIFE_HOLD_S", "4")  # the switch on the page is sure; the lamp's camera is not, and waits 90 s
 os.environ.setdefault("BRAIN_ENV", str(REPO / ".env"))
 os.environ.setdefault("VOICE_CREDENTIAL", str(REPO / ".relay-key"))
@@ -49,8 +64,8 @@ from deep import Deep  # noqa: E402
 from llm import LLM, load_env  # noqa: E402
 from web import CREDENTIAL, Web  # noqa: E402
 
-REAL = {"brain": REPO / "brain" / "brain.py", "life": REPO / "io" / "life_io.py"}
-panel_io.PARTS = ["brain", "life", "light", "panel", "voice", "body", "camera", "slow", "controls", "ears", "air"]
+REAL = {"brain": REPO / "brain" / "brain.py", "life": REPO / "io" / "life_io.py", "lamps": REPO / "io" / "lamps_io.py"}
+panel_io.PARTS = ["brain", "life", "light", "panel", "voice", "body", "camera", "slow", "lamps", "controls", "ears", "air"]
 AHEAD_S = 0.9  # as voice_io: told as spoken this long before the last word is out
 FIRST_WORD_S = 0.5  # what the real voice takes to begin
 LETTERS_S = 15  # how fast it speaks
@@ -340,7 +355,7 @@ class Senses:
         elif what == "stroke":
             self.bus.publish("controls/pet", {"kind": "pet"}, kind="event")
         elif what == "clap":
-            self.bus.publish("ears/sudden", {"db": -8}, kind="event")
+            self.bus.publish("ears/sudden", {"peak_db": -8.0, "floor_db": -45.0, "loud_ms": 120, "short": True, "ago_ms": 100}, kind="event")
         elif what == "push":
             self.bus.publish("body/hand", {"pushed": True}, kind="latest")
             await asyncio.sleep(1)

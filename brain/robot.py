@@ -99,9 +99,10 @@ class Robot:
         self.said: list[str] = []  # what was said since the brain last looked
 
     # ---- speech ---------------------------------------------------------------
-    def say(self, text) -> asyncio.Task:
+    def say(self, text, at: float | None = None) -> asyncio.Task:
         """Speak; starts at once. Accepts a str or a Speech (an f-string the runner made
-        streamable). Await the result for "spoken" or "interrupted"."""
+        streamable). Await the result for "spoken" or "interrupted".
+        at: made ready now, spoken at that time of the crystal (invitations.py), and nobody is listened for after it."""
         speech = text if isinstance(text, Speech) else Speech([str(text)])
         acted()
         if in_monitor():
@@ -113,8 +114,8 @@ class Robot:
         if self.say_mode == "sock":
             coro = self._say_by_sentence(speech)
         else:
-            coro = self._say_stream(speech)
-        if self.begins and not self.begins.is_set() and not in_monitor():
+            coro = self._say_stream(speech, at)
+        if at is None and self.begins and not self.begins.is_set() and not in_monitor():
             coro = self._with_the_body(coro, self.begins)
         task = asyncio.ensure_future(coro)
         key = secrets.token_hex(4)
@@ -194,13 +195,14 @@ class Robot:
         finally:
             sub.close()
 
-    async def _say_stream(self, speech: Speech) -> str:
+    async def _say_stream(self, speech: Speech, at: float | None = None) -> str:
+        timed = {} if at is None else {"at": at, "follow": False}
         sid, result = secrets.token_hex(6), "interrupted"
         self.ends.listen("voice/say_done")
         try:
             async for chunk in speech.chunks():
-                self.bus.publish("voice/say_stream", {"id": sid, "text": chunk, "end": False}, kind="event")
-            self.bus.publish("voice/say_stream", {"id": sid, "text": "", "end": True}, kind="event")
+                self.bus.publish("voice/say_stream", {"id": sid, "text": chunk, "end": False} | timed, kind="event")
+            self.bus.publish("voice/say_stream", {"id": sid, "text": "", "end": True} | timed, kind="event")
             before = 60 if len(self.speaking) > 1 else 0  # others may be spoken first
             d = await self.ends.wait("voice/say_done", lambda d: d.get("id") == sid,
                                      30 + before + len(speech.text_so_far) / 8)

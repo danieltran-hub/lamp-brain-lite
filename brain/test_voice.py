@@ -100,5 +100,49 @@ class VoiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((len(self.heard), self.v.state, self.v.says), (1, "resting", {}))
 
 
+    async def test_what_has_a_time_is_ready_before_it_and_spoken_at_it(self):
+        now = lambda: time.clock_gettime(time.CLOCK_MONOTONIC_RAW)  # noqa: E731
+        wrote, states, real = [], [], self.v.speaker.write
+
+        async def write(pcm):
+            wrote.append(now())
+            await real(pcm)
+        self.v.speaker.write, self.v.set_state = write, lambda s: (states.append(s), setattr(self.v, "state", s))
+        first, second = now() + 0.8, now() + 3.2
+        one, two = self.robot.say("One!", at=first), self.robot.say("Three!", at=second)
+        await asyncio.sleep(1.2)
+        await self.v.interrupt(self.v.held)  # the wake word: only what is being said is cut
+        self.assertEqual(await asyncio.wait_for(one, 2), "interrupted")
+        self.assertEqual(await asyncio.wait_for(two, 5), "spoken")
+        self.assertEqual(len(wrote), 2)
+        self.assertLess(max(abs(wrote[0] - first), abs(wrote[1] - second)), 0.03)
+        self.assertEqual(states[:3], ["speaking", "resting", "speaking"])  # it does not count as speaking in between
+        three = self.robot.say("Never.", at=now() + 1.5)
+        await asyncio.sleep(0.6)
+        three.cancel()  # a person speaks: robot.hush()
+        await asyncio.sleep(1.3)
+        self.assertEqual(len(wrote), 2)
+
+
+    async def test_a_connection_that_hangs_is_replaced_in_time(self):
+        now = lambda: time.clock_gettime(time.CLOCK_MONOTONIC_RAW)  # noqa: E731
+        class Hangs(FakeTts):
+            async def send(self, raw):
+                pass
+        async def hangs():
+            return Hangs()
+        async def fresh():
+            return FakeTts(), time.monotonic()
+        self.v.take_tts, self.v._open_tts, wrote, real = hangs, fresh, [], self.v.speaker.write
+
+        async def write(pcm):
+            wrote.append(now())
+            await real(pcm)
+        self.v.speaker.write = write
+        due = now() + 3
+        self.assertEqual(await asyncio.wait_for(self.robot.say("Merry Christmas!", at=due), 8), "spoken")
+        self.assertLess(abs(wrote[0] - due), 0.03)
+
+
 if __name__ == "__main__":
     unittest.main()

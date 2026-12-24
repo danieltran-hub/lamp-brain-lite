@@ -311,7 +311,7 @@ The page is plain http on the local network behind the code: anyone on that netw
 
 ```
 os/        Rust, copied from autonomous-ai/physical-ai (Apache-2.0): bus, body, controls, wake word, ears, air. See os/README.md
-io/        Python components: voice, light, camera, life, the slow brain's bridge, the control page
+io/        Python components: voice, light, camera, life, messages between lamps, the slow brain's bridge, the control page
 brain/     the brain: one more component on the bus
 deploy/    systemd units, install.sh (replaces lampOS on a dev lamp), Hermes' settings, reach maps
 sim/       a lamp without the hardware, for this computer
@@ -385,15 +385,60 @@ cannot make, clock times worked out in seconds, "tomorrow at seven" kept as ever
 
 ### Dances, and two lamps together
 
-`demo/run 529` and `demo/run battle` play a show; asked aloud, the brain calls `dance_529()` or `dance_duet()`, the battle for two lamps.
+`demo/run 529` and `demo/run battle` play a show; asked aloud, the brain calls `dance_529()`, or `invite("dance_duet")`, the battle for two lamps.
 Tracks that are not ours are not in this repository: they go in `demo/private/`, which git ignores.
 
-For the duet each lamp needs `/var/lib/lite-brain/duet.json`: `{"partner": "lamp-75c9.local", "side": "left"}` (the side as you look at them).
-`lite-duet.service` waits for the partner. One lamp invites, the other answers with the time it will start by its own clock; 40 quick messages tell
-how far the two clocks are apart, and then each keeps to the timeline by itself (`demo/meet.py`). Measured on two lamps over Wi-Fi: every part began
-within 3 ms of its time. If the other lamp does not answer, neither dances. Leave two lamp-lengths between them: they cannot sense each other.
+For more than one lamp a lamp **invites** the others to an action, or a set of them, at a certain time; code answers, not the model (`brain/invitations.py`):
+
+```mermaid
+sequenceDiagram
+  participant A as Lamp that invites, index 0
+  participant B as Every other lamp
+  A->>B: invite: code 5e37a813, what to do, at 15:00:00
+  B->>A: yes to 5e37a813, or no and why
+  A->>B: at once: lamp-1a2b has index 1 (the next yes: 2, ...)
+  Note over A,B: each has it on its own schedule
+  Note over A,B: 15:00:00: each does it, by its own clock
+  A-->>B: stop: it is off, or it breaks off
+```
+
+```python
+await invite({"light": "red", "gesture": "happy", "say": "Merry Christmas!"})   # as soon as they can
+await invite({"light": "blue"}, at="15:00")
+await invite("dance_529", to="lamp-1a2b")
+call_off()                                                                       # what has not begun
+```
+
+Actions are data, not code: say, light, gesture, dance, move, and the shows `dance_529` and `dance_duet` (`brain/actions.py`). Words are fetched ahead of time and held until the
+moment, for the speech service never takes the same time twice. A lamp says no if it has something else then, in its quiet hours, when its steps are another version, when
+the network does not set its clock, or to a show when it was asked to keep still; from a set it then leaves out the moves. Who gets no index stays out. If both ask at once, the lower
+code stays. A schedule is lost when the brain restarts.
+
+An action can ask by its code for its index and num_participants; without a code it is done alone, as index 0 of 1. In the battle, `role(index, num_participants)` in `demo/duet.py`
+makes pairs, 0 with 1, 2 with 3; only the first pair speaks. Which way to turn no index can tell: `/var/lib/lite-brain/duet.json` says where a lamp stands as you look at it,
+`{"side": "left"}`. In the 529 all dance the same, and the one who invites plays the song.
+Leave two lamp-lengths between them: they cannot sense each other.
 
 `demo/sync` puts the same dances on every lamp and compares each file. For another lamp than the one in `.env`: `LAMP=75c9 scripts/deploy lite-brain`.
+
+### Messages between lamps
+
+Every lamp hears every other one on its network, with nothing to set up. `tell_lamps("Lunch is ready")` sends a short text (400 characters at
+most) to all of them, `tell_lamps("Good morning!", to="lamp-1a2b")` to that one, and gives back who has it. What others send comes in by the
+built-in monitor `other_lamps`. Other parts use the bus: `lamps/send`, `lamps/sent`, `lamps/heard`. With `data` beside the text a message is for the lamps' code and wakes no brain: `lamps/signal`.
+
+There is one channel: a message for one lamp goes to all of them too, with the name on it, and the monitor of every other lamp skips it. So a name
+is an address, not a secret.
+
+`io/lamps_io.py` says each message five times as a UDP broadcast on port 7756, and directly to lamps it knows that have not confirmed it.
+Limits, all in code:
+
+- Lamps answering each other come to an end: the fourth message in a row without a person speaking is only a note, and wakes nobody.
+- A lamp sends at most 6 messages a minute, and is woken by at most 6. In the quiet hours all of them are notes.
+- **Nothing is signed or secret:** anyone on the network can read the messages, and send some under any name. The text reaches the brain on
+  one line, marked as from a lamp and not a person, but the brain still runs the code it writes as root. Use it on a network you trust.
+
+Simulated lamps hear only each other: start a second one with `PANEL_PORT=8721 scripts/sim --fresh`.
 
 ### Without a lamp
 

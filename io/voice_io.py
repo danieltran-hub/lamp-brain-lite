@@ -2,7 +2,8 @@
 
   mic (device_micro2, 16 kHz) --> mic2/audio (json+pcm, for pai-name's wake word)
                               \\-> speech-to-text while listening --> voice/heard {text, finished}
-  voice/say_stream {id, text, end, cancel?} --> text-to-speech --> speaker --> voice/say_done {id, result}
+  voice/say_stream {id, text, end, cancel?, at?} --> text-to-speech --> speaker --> voice/say_done {id, result}
+      at: made ready now, spoken at that time (CLOCK_MONOTONIC_RAW), so that several lamps speak together: how long the speech service takes varies
   voice/state {state: resting|listening|thinking|speaking}; the body's mood follows it.
 
 Listening opens on the wake word (name/heard), and for FOLLOW_S after the lamp has spoken,
@@ -46,11 +47,17 @@ MOOD_SOCK = os.environ.get("BODY_MOOD_SOCK", "/run/pai-body/mood.sock")
 FRAME = 640  # 20 ms of 16 kHz mono S16LE
 
 
+STALLED_S = 2.0  # words with a time, not whole by then: the connection hangs (it took 0.6 to 1.5)
 AHEAD_S = 0.9  # speech is told as done this long before it ends
 
 
 def log(*a):
     print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+async def _nothing():
+    for _ in ():
+        yield _
 
 
 class Speaker:
@@ -106,6 +113,7 @@ class VoiceIO:
         self.say_task: asyncio.Task | None = None
         self.say_id: str | None = None
         self.says: dict[str, asyncio.Task] = {}  # the one playing and those behind it
+        self.held: set[str] = set()  # those of them that wait for their time
         self.say_queue: asyncio.Queue | None = None
         self._tts_ready: asyncio.Future | None = None
 
@@ -322,14 +330,15 @@ class VoiceIO:
         async for _ in sub:
             if self.state == "speaking" and self.say_task:
                 log("wake word while speaking: interrupting")
-                await self.interrupt()
+                await self.interrupt(self.held)  # what is held for its time stays: it may have been another lamp that said "lamps"
             self.passes = 0
             self.start_listening("wake")
 
     # ---- speaking ------------------------------------------------------------------------
-    async def interrupt(self):
-        for t in list(self.says.values()):
-            t.cancel()
+    async def interrupt(self, but=()):
+        for sid, t in list(self.says.items()):
+            if sid not in but:
+                t.cancel()
         await self.speaker.cut()
 
     async def hush_loop(self):
@@ -349,7 +358,7 @@ class VoiceIO:
                 self.say_id = sid
                 self.say_queue = asyncio.Queue()
                 prev = self.say_task
-                self.say_task = asyncio.ensure_future(self.speak(sid, self.say_queue, prev, d.get("follow", True)))
+                self.say_task = asyncio.ensure_future(self.speak(sid, self.say_queue, prev, d.get("follow", True), d.get("at")))
                 self.says[sid] = self.say_task
                 self.say_task.add_done_callback(lambda _, sid=sid: self.says.pop(sid, None))
             if d.get("text"):
@@ -357,13 +366,23 @@ class VoiceIO:
             if d.get("end"):
                 self.say_queue.put_nowait(None)
 
-    async def speak(self, sid: str, q: asyncio.Queue, prev: asyncio.Task | None, follow: bool = True):
+    @staticmethod
+    async def _whole(ws) -> bytes:
+        pcm = b""
+        async for raw in ws:
+            d = json.loads(raw)
+            pcm += base64.b64decode(d.get("audio") or "")
+            if d.get("isFinal"):
+                break
+        return pcm
+
+    async def speak(self, sid: str, q: asyncio.Queue, prev: asyncio.Task | None, follow: bool = True, at: float | None = None):
         result, told = "spoken", False
         ws = sender = None
         try:
-            if self.more:  # the person went on: this answers half a question
+            if self.more and at is None:  # the person went on: this answers half a question
                 raise asyncio.CancelledError
-            ws = await self.take_tts()
+            ws, texts = await self.take_tts(), []
 
             async def send():
                 # Flush once at the first clause boundary: ElevenLabs otherwise holds the
@@ -371,6 +390,7 @@ class VoiceIO:
                 sent, flushed = "", False
                 while (text := await q.get()) is not None:
                     sent += text
+                    texts.append(text)
                     msg = {"text": text, "try_trigger_generation": True}
                     if not flushed and re.search(r"[,.!?;:](\s|$)", sent):
                         msg["flush"] = flushed = True
@@ -378,8 +398,32 @@ class VoiceIO:
                 await ws.send(json.dumps({"text": ""}))  # end of input: generate the rest
 
             sender = asyncio.ensure_future(send())
+            if at is not None:
+                self.held.add(sid)
+                pcm = b""
+                try:
+                    async with asyncio.timeout(STALLED_S):
+                        pcm = await self._whole(ws)
+                except Exception as e:  # noqa: BLE001
+                    log(f"no speech yet, asking again on a new connection: {e!r}")
+                    sender.cancel()
+                    asyncio.ensure_future(ws.close())
+                    ws, _ = await self._open_tts()
+                    async with asyncio.timeout(10):
+                        await ws.send(json.dumps({"text": "".join(texts) + " ", "try_trigger_generation": True}))
+                        await ws.send(json.dumps({"text": ""}))
+                        pcm = await self._whole(ws)
+                spare = at - time.clock_gettime(time.CLOCK_MONOTONIC_RAW)
+                await asyncio.sleep(max(0, spare))
+                self.held.discard(sid)
+                if self.listen_task and not self.listen_task.done():
+                    self.listen_task.cancel()
+                self.set_state("speaking")
+                late = time.clock_gettime(time.CLOCK_MONOTONIC_RAW) - at
+                await self.speaker.write(pcm)
+                log(f"spoken at its time: {1000 * late:.0f} ms late, ready {spare:.2f} s before, {len(pcm) / 2 / self.speaker.RATE:.2f} s long")
             t0, first = time.monotonic(), None
-            async for raw in ws:
+            async for raw in ws if at is None else _nothing():
                 d = json.loads(raw)
                 if d.get("audio"):
                     if first is None:
@@ -408,13 +452,14 @@ class VoiceIO:
             log("speak failed:", e)
             result = f"failed: {e}"
         finally:
+            self.held.discard(sid)
             if sender is not None:
                 sender.cancel()
             if ws is not None:
                 asyncio.ensure_future(ws.close())
             if not told:
                 self.bus.publish("voice/say_done", {"id": sid, "result": result}, kind="event")
-            if self.say_id == sid and not self.more:
+            if (self.say_id == sid or at is not None) and not self.more:
                 self.set_state("resting")
                 self.passes = 0
                 if result == "spoken" and follow:  # a reply needs no wake word

@@ -1,0 +1,20 @@
+[Unit]
+Description=lite: lamps-io (text messages between the lamps on this network)
+PartOf=lite.target
+After=lite-bus.service network-online.target
+Wants=network-online.target
+Requires=lite-bus.service
+
+# It reads what anybody on the network sends: it gets the bus, and none of the keys.
+[Service]
+UMask=0007
+Environment=PAI_BUS_ROOT=/run/pai-bus
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/lite/.venv/bin/python /opt/lite/io/lamps_io.py
+InaccessiblePaths=-/opt/lite/.env -/etc/pai -/home -/root
+NoNewPrivileges=yes
+Restart=always
+RestartSec=3s
+
+[Install]
+WantedBy=lite.target

@@ -129,6 +129,7 @@ class Cron:
 class Monitors:
     def __init__(self, bus, emit: Callable[[str, str, str], None], store: str, builtin=()):
         self.builtin = set(builtin)
+        self.off: set[str] = set()  # built-in ones that were stopped
         self.on_runaway: Callable[[str, str], bool] = lambda name, what: False  # True: it is being made again
         self.bus = bus
         self.emit = emit  # emit(priority, source, text)
@@ -256,6 +257,8 @@ class Monitors:
         m = self.all.pop(name)
         if m.task:
             m.task.cancel()
+        if name in self.builtin:
+            self.off.add(name)
         self._save()
         return True
 
@@ -372,9 +375,9 @@ class Monitors:
 
     # ---- persistence ---------------------------------------------------------
     def _save(self) -> None:
-        data = {}
+        data = {n: "" for n in sorted(self.off)}
         for n, m in self.all.items():
-            if not m.source:
+            if not m.source or n in self.builtin:
                 continue
             src = m.source
             if m.kind == "at":  # a countdown is kept as the moment it is due

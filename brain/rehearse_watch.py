@@ -86,7 +86,7 @@ CLOCK = [
     (with_words("When someone touches my head: say 'Ouch!'.", '"next time I touch you, say ouch"'), "",
      [("10:00", 10, [[60, "controls/touch", {"kind": "tap"}], [200, "controls/touch", {"kind": "tap"}]], 1, 1)]),
     (with_words("When someone claps: do an excited jump.", '"I am going to clap, jump when you hear it"'), "",
-     [("10:00", 10, [[60, "ears/sudden", {"db": -8}], [300, "ears/sudden", {"db": -8}]], 1, 1)]),
+     [("10:00", 10, [[60, "ears/sudden", {"peak_db": -8.0, "floor_db": -45.0, "loud_ms": 120, "short": True, "ago_ms": 100}], [300, "ears/sudden", {"peak_db": -8.0, "floor_db": -45.0, "loud_ms": 120, "short": True, "ago_ms": 100}]], 1, 1)]),
     (with_words("When someone touches my head: tell a joke.", '"every time someone touches you, tell a joke"'), "",
      [("10:00", 30, [[60, "controls/touch", {"kind": "tap"}], [900, "controls/touch", {"kind": "tap"}]], 2, 2)]),
     ("Next time they touch my head: say 'Ouch!'. Only once.", "", [("10:00", 10, [[60, "controls/touch", {"kind": "tap"}], [200, "controls/touch", {"kind": "tap"}]], 1, 1)]),

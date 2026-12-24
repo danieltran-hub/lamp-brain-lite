@@ -1,35 +1,28 @@
-"""A dance battle for two lamps side by side. One timeline, a part for each, counted from one start, which meet.py agrees on; each lamp keeps to it by its own clock.
+"""A dance battle for two lamps side by side, or more. One timeline, a part for each, counted from one start, which their brains agree on (brain/invitations.py);
+each lamp keeps to it by its own clock.
 
-  duet.py lead battle          invites the partner, then dances, with the music; 32 s; the song is not ours (battle.py)
-  duet.py wait                 waits to be invited, again and again (lite-duet.service)
-  duet.py dance START SHOW     the invited one's part; START by this lamp's own clock
+  duet.py START SHOW INDEX NUM_PARTICIPANTS lead|follow [left|right]      START by this lamp's own crystal; the one who leads has index 0 and plays the song;
+                                                                          left, right: where it stands, as you look at them
 
-Who the partner is and which side this lamp stands on, as you look at them, is in /var/lib/lite-brain/duet.json: {"partner": "lamp-75c9.local", "side": "left"}.
 DUET_SIZE=0.3 makes every move smaller, for a first try. Leave two lamp-lengths between them: they lean towards each other."""
 
 import array
 import asyncio
 import itertools
-import json
 import math
 import os
 import random
 import signal
-import socket
 import subprocess
 import sys
-import threading
+import time
 import wave
 from pathlib import Path
 
-import meet
 from dance import LAG, motion
 
-CONFIG = Path(os.environ.get("DUET_CONFIG", "/var/lib/lite-brain/duet.json"))
-ME = os.environ.get("DUET_ME") or socket.gethostname() + ".local"
 SIZE = float(os.environ.get("DUET_SIZE", "1"))
 STEP_MS, RATE = 85, 24000
-READY_S = 17.0  # from the invitation to the start of the music: 3 s to agree, 7 to get up from the folded rest, 3.4 to take their places
 
 # shoulder, elbow, nod
 UP, LOW, NEAR, NOSE, BACK, RISEN = (0, 0, 0), (4, -20, 6), (8, -14, 2), (15, -8, 2), (2, -14, 4), (12, 18, -8)
@@ -42,6 +35,11 @@ MELTED, TALL, HALF = (-20, -28, 12), (14, 39, -16), (9, 26, -11)  # of the 529
 
 RED, GREEN = (120, 0, 0), (0, 120, 10)
 COLOURS = [RED, GREEN, (120, 75, 0), (0, 45, 130), (110, 0, 90), (0, 110, 110), (130, 35, 0), (60, 0, 130)]  # and gold, blue, pink, cyan, orange, violet
+
+
+def now() -> float:
+    """The crystal itself: time servers pull at every other clock (between two lamps that was 11 ms in 25 s)."""
+    return time.clock_gettime(time.CLOCK_MONOTONIC_RAW)
 
 
 def restless(spans, seed) -> list:
@@ -120,6 +118,14 @@ def shake(way: list[dict], side: int, begins: float, beat: float, plan) -> None:
         pose["nod"] -= down / 2
 
 
+def role(index: int, num_participants: int, side: str = "") -> tuple[str, str, bool]:
+    """What the lamp with this index does among so many: whose part, on which side of its partner it stands, and whether it says the lines.
+    Pairs, 0 with 1, 2 with 3, each a battle of its own; one left over dances the first part. The first pair speaks for all.
+    side: where it really stands, if that is known."""
+    alone = index % 2 == 0 and index == num_participants - 1
+    return "right" if index % 2 else "left", side or ("right" if index % 2 or alone else "left"), index < 2
+
+
 def frames(part, side: str, size: float = 1.0, hips=None) -> list[list[int]]:
     """From one time to the next at an even speed with soft ends."""
     way, out = -1 if side == "left" else 1, []  # the one on the left has its partner at its own left
@@ -164,7 +170,7 @@ async def music(pcm: bytes, begins: float) -> subprocess.Popen:
         if song.poll() is not None:
             raise RuntimeError("the speaker is taken")
         await asyncio.sleep(0.002)
-    rest = begins - meet.now() - ahead
+    rest = begins - now() - ahead
     if rest < 0:  # late: begin inside the song, still in time
         pcm = pcm[int(-rest * rate) * wide:]
 
@@ -178,15 +184,10 @@ async def music(pcm: bytes, begins: float) -> subprocess.Popen:
     return song
 
 
-async def dance(show: str, side: str, start: float | None, partner: str | None = None):
-    """start None: it leads, invites the partner, and brings the music."""
+async def dance(show: str, index: int, num_participants: int, start: float, leads: bool, where: str = ""):
     from bus import Bus
     from robot import Robot
-    leads, others = start is None, []
-    if leads:
-        start, how = await meet.invite(partner, show, patience=8)
-        print("agreed:", how, flush=True)
-        others = [how["at"]]
+    side, stands, speaks = role(index, num_participants, where)
     song_of, faded, parts, lights = SHOWS[show]
     first = parts[side][0][0][0]
     bus = Bus("dancer")
@@ -197,37 +198,34 @@ async def dance(show: str, side: str, start: float | None, partner: str | None =
     try:
         await asyncio.sleep(0.5)
         robot.still(True)  # no ideas of its own in the middle
-        while start - meet.now() > 5:  # until what it is playing now is over
+        while start - now() > 5:  # until what it is playing now is over
             if (up := await robot.move({"nod": 3, "hold": 0.5})) == "over":
                 break
             await asyncio.sleep(0.5)
         print("getting up:", up, flush=True)
         here = Path(__file__).resolve().parent  # the one who leads plays the song; each says its own lines
-        tracks = [here / song_of] * leads + [p for p in [(here / song_of).with_name(f"{show}-{side}.wav")] if p.exists()]
+        tracks = [here / song_of] * leads + [p for p in [(here / song_of).with_name(f"{show}-{side}.wav")] if speaks and p.exists()]
         staying = asyncio.ensure_future(stay(robot, start + first - LAG - 0.4))
         sound = await asyncio.to_thread(mixed, tracks) if tracks else b""
         await (await asyncio.create_subprocess_exec("systemctl", "stop", "lite-voice")).wait()
-        await asyncio.sleep(max(0, start + first - 2 - meet.now()))
+        await asyncio.sleep(max(0, start + first - 2 - now()))
         if sound:
             song = await music(sound, start)
         shining = asyncio.ensure_future(shine(robot, lights[side], start))
         print("stood by:", await staying, flush=True)
         for n, part in enumerate(parts[side]):
             due = start + part[0][0] - LAG
-            await asyncio.sleep(max(0, due - meet.now()))
-            late = meet.now() - due
+            await asyncio.sleep(max(0, due - now()))
+            late = now() - due
             print(f"part {n + 1} is {1000 * late:.1f} ms late", flush=True)
             if late > 0.1:  # better to join at the next part than to dance out of time
                 continue
-            print(await robot._act(f"brain-{5 + n % 4}", {"move": {"name": f"brain-{5 + n % 4}", "step_ms": STEP_MS, "frames": frames(part, side, SIZE, SHAKES[show])}}, all_of_it=True), flush=True)
+            print(await robot._act(f"brain-{5 + n % 4}", {"move": {"name": f"brain-{5 + n % 4}", "step_ms": STEP_MS, "frames": frames(part, stands, SIZE, SHAKES[show])}}, all_of_it=True), flush=True)
         await stay(robot, start + faded)
         await shining
         if song:
             await asyncio.to_thread(song.wait, 10)
-        others = []  # over to the end
     finally:
-        if others:
-            await meet.stop(others)
         if song and song.poll() is None:
             song.kill()
         subprocess.run(["systemctl", "start", "lite-voice"])
@@ -242,7 +240,7 @@ async def dance(show: str, side: str, start: float | None, partner: str | None =
 async def stay(robot, until: float) -> str:
     """Stands and waits. Only a gesture keeps the lamp up: left alone for 90 s it folds, and getting up again takes 7. So: one too small to see."""
     said = "in time"
-    while (left := until - meet.now()) >= 1.6:
+    while (left := until - now()) >= 1.6:
         steps = int(min(9.9, left if left <= 9.9 else left / 2) * 10)
         said = await robot._act("brain-4", {"move": {"name": "brain-4", "step_ms": 100, "frames": [[0] * 5, *[[2, 0, 0, 0, 0]] * (steps - 1), [0] * 5]}}, all_of_it=True)
         if said != "over":
@@ -252,7 +250,7 @@ async def stay(robot, until: float) -> str:
 
 async def shine(robot, lights, start: float):
     for at, colour, level in lights:
-        await asyncio.sleep(max(0, start + at - meet.now()))
+        await asyncio.sleep(max(0, start + at - now()))
         if colour == "rainbow":
             robot.light_effect("rainbow", speed=2)
         elif level is None:
@@ -261,66 +259,9 @@ async def shine(robot, lights, start: float):
             robot.light(colour, level)
 
 
-def whoami(conf: dict) -> tuple[str, float, str]:
-    """Its name, where it stands in a row, and whom it dances with."""
-    return ME, float(conf.get("spot") or {"left": 1, "right": 9}.get(conf.get("side"), 5)), conf.get("troupe", "lite")
-
-
-async def wait_for_it():
-    while True:
-        try:
-            conf = json.loads(CONFIG.read_text())
-            name, spot, troupe = whoami(conf)
-            start, show, told = await meet.answer(conf.get("partner"), ready_in=READY_S, patience=600, me=name, spot=spot, troupe=troupe)
-        except TimeoutError as e:
-            if "confirm" in str(e):
-                print(e, flush=True)
-            continue
-        except (OSError, ValueError, KeyError) as e:  # not set up yet, or no network, or the partner is off
-            print("cannot listen for the partner yet:", repr(e), flush=True)
-            await asyncio.sleep(3)
-            continue
-        if show not in SHOWS:
-            print("invited to a dance it does not know:", show[:40], flush=True)
-            continue
-        print(f"invited to {show}; the music in %.2f s" % (start - meet.now()), flush=True)
-        dancing = await asyncio.create_subprocess_exec(
-            "systemd-run", "--quiet", "--collect", "--wait", "--pipe", "--unit=lite-dance", "--property=RuntimeMaxSec=150",
-            "--property=ExecStopPost=/usr/bin/systemctl start lite-voice", f"--setenv=PAI_BUS_ROOT={os.environ.get('PAI_BUS_ROOT', '/run/pai-bus')}",
-            f"--setenv=DUET_SIZE={SIZE}", sys.executable, __file__, "dance", repr(start), show)
-        over, told_to_stop = asyncio.ensure_future(dancing.wait()), asyncio.ensure_future(meet.stopped(told["by"], me=name, spot=spot, troupe=troupe))
-        await asyncio.wait({over, told_to_stop}, return_when=asyncio.FIRST_COMPLETED)
-        if not over.done():
-            print("the one who leads stopped", flush=True)
-            await (await asyncio.create_subprocess_exec("systemctl", "stop", "lite-dance")).wait()
-        told_to_stop.cancel()
-        await asyncio.wait({told_to_stop})  # its port is free again
-        print("danced" if not await over else "the dance broke off", flush=True)
-
-
-async def main(what: str, *rest: str):
-    if what == "wait":
-        return await wait_for_it()
-    asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
-    me, whole = json.loads(CONFIG.read_text()), asyncio.current_task()
-    if os.environ.get("DUET_LEASH"):  # demo/run: when its connection ends, so does the dance
-        loop = asyncio.get_running_loop()
-
-        def leash():
-            while os.read(0, 1000):  # not sys.stdin: Python cannot close it at the end while it is being read
-                pass
-            loop.call_soon_threadsafe(whole.cancel)
-        threading.Thread(target=leash, daemon=True).start()
-    try:
-        if what == "dance":
-            await dance(rest[1], me.get("side", "left"), float(rest[0]))
-        else:
-            await dance((*rest, "battle")[0], me.get("side", "left"), None, me.get("partner"))
-    except (TimeoutError, OSError) as e:  # OSError: its name is not known on the network
-        if what != "lead" or not isinstance(e, (TimeoutError, socket.gaierror)):
-            raise
-        print("no dance:", e, flush=True)
-        sys.exit(3)
+async def main(start: str, show: str, index: str, num_participants: str, does: str, where: str = "-"):
+    asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)  # stopped half way: tidy up all the same
+    await dance(show, int(index), int(num_participants), float(start), does == "lead", where.strip("-"))
 
 
 if __name__ == "__main__":
