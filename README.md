@@ -122,7 +122,7 @@ The fast model answers people. Anything it cannot know or do in one breath goes 
 
 Ordered for caching: whatever changes least comes first, and nothing above the last block is rewritten between compactions.
 
-1. **System block 1**, about 4,600 tokens, frozen: persona, how to reply, own-time rules, the `robot` API, monitors, topics.
+1. **System block 1**, about 5,600 tokens, frozen: persona, how to reply, own-time rules, the `robot` API, monitors, topics.
 2. **System block 2**, frozen until the next compaction: numbered memories, a summary of at most 80 words, every live monitor.
 3. **Messages**, only ever appended: event lines from the lamp, and the code it ran.
 4. **The newest message**, the only new part: waiting notes, the event, then camera frames, sent once and never stored.

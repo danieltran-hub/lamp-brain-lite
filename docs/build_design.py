@@ -10,7 +10,7 @@ from prompt import PERSONA_AND_API  # noqa: E402
 
 page = (here / "design.template.html").read_text()
 for key, text in {"PROMPT": html.escape(PERSONA_AND_API.strip()), "COMPACT": html.escape(COMPACT_PROMPT.strip()),
-                  "PTOK": "about 4,600"}.items():  # 4,627 by the gateway's count, 2026-12-23
+                  "PTOK": "about 5,600"}.items():  # 5,596 by the gateway's count, 2026-12-24
     page = page.replace(f"@@{key}@@", text)
 (here / "design.html").write_text(page)
 print("docs/design.html", len(page))

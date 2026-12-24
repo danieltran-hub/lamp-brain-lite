@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lite brain design</title>
-<meta name="claude:search" content="Design of the lite brain for a robot desk lamp: an architecture diagram of senses, monitors, one fast LLM, actions and a slow second brain, how monitors are written and tried, how the two brains talk, how it mimes its mood when alone, how two lamps dance in time, the timing of one spoken turn, the layout of the LLM request, and the full system and memory prompts with copy buttons. Sunny yellow header, large labelled diagram. Also: robot agent architecture, system prompt reference.">
+<meta name="claude:search" content="Design of the lite brain for a robot desk lamp: an architecture diagram of senses, monitors, one fast LLM, actions and a slow second brain, how monitors are written and tried, how the two brains talk, how it mimes its mood when alone, how lamps act together in time, the timing of one spoken turn, the layout of the LLM request, and the full system and memory prompts with copy buttons. Sunny yellow header, large labelled diagram. Also: robot agent architecture, system prompt reference.">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--sun:light-dark(#ffd02e,#f2c019);--on:#201c10;--bg:light-dark(#fff,#1c2422);--ink:light-dark(#201c10,#f3f1e6);--soft:light-dark(#eef3f1,#27312e);--teal:light-dark(#0b6b63,#6fd0c3);--hot:light-dark(#c8321f,#ff8a73);--line:light-dark(#c9d3cf,#46534f)}
@@ -69,7 +69,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;margin-block:8px 0}th,
 <text x="1044" y="166">Voice</text><text x="1044" y="236">Body</text><text x="1044" y="306">Light</text><text x="558" y="528">Idle: remember</text><text x="1044" y="408">Look up</text><text x="1044" y="538">Another lamp</text><text x="816" y="668" fill="#fff">Slow brain</text></g>
 <g font-size="13">
 <text x="34" y="89">speech to text</text><text x="34" y="159">head pads</text><text x="34" y="229">sudden sounds</text><text x="34" y="299">pai-name, pai-air</text><text x="34" y="428">last 8 s, in memory</text>
-<text x="264" y="91">small Python functions</text><text x="264" y="118">heard</text><text x="264" y="139">touched</text><text x="264" y="160">presence</text><text x="264" y="181">sudden</text><text x="264" y="202">reminders</text><text x="264" y="223">moment</text><text x="264" y="244">slow brain</text><text x="264" y="272">+ what people ask for:</text><text x="264" y="291">timers, watches</text>
+<text x="264" y="91">small Python functions</text><text x="264" y="118">heard</text><text x="264" y="143">touched</text><text x="264" y="168">moment</text><text x="264" y="193">slow brain</text><text x="264" y="218">other lamps</text><text x="264" y="272">+ what people ask for:</text><text x="264" y="291">timers, watches</text>
 <text x="264" y="428" fill="#fff">mood, presence</text><text x="264" y="605" fill="#fff">DeepSeek writes, tries it</text>
 <text x="558" y="87">persona, rules, API</text><text x="558" y="143">facts, summary, monitors</text><text x="558" y="200">events (user)</text><text x="558" y="219">code (assistant)</text><text x="558" y="295" fill="#fff">+ frames, shown once</text>
 <text x="814" y="97" fill="#fff">qwen4-35b-a3b</text><text x="814" y="117" fill="#fff">thinking off</text>
@@ -233,22 +233,21 @@ robot.move(
 </section>
 
 <section>
-<h2>Two lamps agree once, then each dances by its own clock</h2>
-<p>Nothing has to arrive in time while they dance, so slow Wi-Fi cannot pull them apart. Each part starts within about 3 ms of its moment on both lamps. If the other lamp does not answer, neither dances; if the one who leads is stopped, both stop.</p>
+<h2>Lamps agree on a time, then each acts by its own clock</h2>
+<p><code>invite()</code> asks one lamp or all of them to do something together: a dance, or a set of words, light and moves. Code answers, not the model. Nothing has to arrive in time afterwards, so slow Wi-Fi cannot pull them apart. If nobody says yes, it is not done. If the lamp that invited stops, all stop.</p>
 <figure><div class="scroll">
-<svg viewBox="0 0 1200 420" role="img" aria-label="The leading lamp invites, the other says when it will be ready by its own clock, forty quick messages show how far the clocks are apart, the leader confirms the start, and each lamp then follows its own clock" font-family="Rubik,system-ui,sans-serif" font-size="15" fill="currentColor">
+<svg viewBox="0 0 1200 420" role="img" aria-label="One lamp invites all others to an action at a certain time, each says yes or no, each yes gets an index at once, and at that time every lamp acts by its own clock" font-family="Rubik,system-ui,sans-serif" font-size="15" fill="currentColor">
 <defs><marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>
 <rect x="100" y="10" width="220" height="56" rx="6" fill="var(--sun)"/><rect x="880" y="10" width="220" height="56" rx="6" fill="var(--sun)"/>
-<g text-anchor="middle" fill="var(--on)"><text x="210" y="34" font-weight="700">The one who was asked</text><text x="210" y="54" font-size="13">leads, plays the song</text><text x="990" y="34" font-weight="700">Its partner</text><text x="990" y="54" font-size="13">always listening for an invitation</text></g>
+<g text-anchor="middle" fill="var(--on)"><text x="210" y="34" font-weight="700">The one who was asked</text><text x="210" y="54" font-size="13">invites, index 0</text><text x="990" y="34" font-weight="700">Every other lamp</text><text x="990" y="54" font-size="13">says yes, or no and why</text></g>
 <g stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 5"><path d="M210 66V318"/><path d="M990 66V318"/></g>
-<g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#s)"><path d="M210 112H984"/><path d="M990 164H216"/><path d="M210 268H984"/></g>
-<path d="M216 216H984" stroke="currentColor" stroke-width="2" marker-start="url(#s)" marker-end="url(#s)"/>
-<g text-anchor="middle"><text x="600" y="102">Dance the battle with me?</text><text x="600" y="154">Ready at 7297.45 on my clock</text><text x="600" y="206">40 quick messages: our clocks are 507.09 s apart</text><text x="600" y="258">Agreed: that moment it is</text></g>
+<g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#s)"><path d="M210 126H984"/><path d="M990 188H216"/><path d="M210 250H984"/></g>
+<g text-anchor="middle"><text x="600" y="116">Who joins me? The battle, at 15:00:00</text><text x="600" y="178">Yes</text><text x="600" y="240">You are index 1 (the next yes: 2, and so on)</text></g>
 <rect x="100" y="318" width="220" height="84" rx="6" fill="var(--teal)"/><rect x="880" y="318" width="220" height="84" rx="6" fill="var(--teal)"/>
-<g text-anchor="middle" fill="var(--bg)"><text x="210" y="346" font-weight="700">Starts by its own clock</text><text x="210" y="368" font-size="13">song and its own lines</text><text x="210" y="387" font-size="13">its part of the dance</text><text x="990" y="346" font-weight="700">Starts by its own clock</text><text x="990" y="368" font-size="13">its own lines</text><text x="990" y="387" font-size="13">its part of the dance</text></g>
-<text x="600" y="352" text-anchor="middle">The music begins about 14 s after the invitation.</text><text x="600" y="376" text-anchor="middle">No messages needed from here on.</text>
+<g text-anchor="middle" fill="var(--bg)"><text x="210" y="346" font-weight="700">15:00:00, by its own clock</text><text x="210" y="368" font-size="13">song and its own lines</text><text x="210" y="387" font-size="13">its part of the dance</text><text x="990" y="346" font-weight="700">15:00:00, by its own clock</text><text x="990" y="368" font-size="13">its own lines</text><text x="990" y="387" font-size="13">its part of the dance</text></g>
+<text x="600" y="352" text-anchor="middle">With no time given: as soon as all can, 18 s for a dance.</text><text x="600" y="376" text-anchor="middle">After this, only a stop is ever sent.</text>
 </svg></div>
-<figcaption>The numbers are from real runs on 23 December. The clocks are the lamps' own crystals, which time servers do not pull at.</figcaption></figure>
+<figcaption>The network sets every lamp's clock: two of them were 1.5 ms apart on 23 December. Shortly before the start each lamp turns the time into its own crystal's, which nobody corrects in the middle of a dance. A lamp whose clock is not set by the network says no.</figcaption></figure>
 <figure><div class="scroll">
 <svg viewBox="0 0 1200 200" role="img" aria-label="The battle on one timeline of 32 seconds: they wake and lean in, shoot up on the drop at 11.5 seconds, show off in turn, make peace nose to nose, and bow" font-family="Rubik,system-ui,sans-serif" font-size="13" fill="currentColor">
 <text x="20" y="89" font-size="15" font-weight="700">Left lamp</text><text x="20" y="141" font-size="15" font-weight="700">Right lamp</text>
@@ -269,7 +268,7 @@ robot.move(
 <path d="M513.2 34V60" stroke="currentColor" stroke-width="2"/><text x="513.2" y="26" text-anchor="middle" font-weight="500">the drop, 11.5 s</text>
 <path d="M150.0 164v8" stroke="currentColor"/><text x="150.0" y="190" text-anchor="middle">0 s</text><path d="M307.5 164v8" stroke="currentColor"/><text x="307.5" y="190" text-anchor="middle">5 s</text><path d="M465.0 164v8" stroke="currentColor"/><text x="465.0" y="190" text-anchor="middle">10 s</text><path d="M622.5 164v8" stroke="currentColor"/><text x="622.5" y="190" text-anchor="middle">15 s</text><path d="M780.0 164v8" stroke="currentColor"/><text x="780.0" y="190" text-anchor="middle">20 s</text><path d="M937.5 164v8" stroke="currentColor"/><text x="937.5" y="190" text-anchor="middle">25 s</text><path d="M1095.0 164v8" stroke="currentColor"/><text x="1095.0" y="190" text-anchor="middle">30 s</text>
 </svg></div>
-<figcaption>The battle, <code>invite("dance_duet")</code>: one timeline, a part for each lamp. Small quick hips run underneath from the lean to the bow. The other show is <code>dance_529()</code>, for one lamp. Their songs are not ours, so they are not in the repository.</figcaption></figure>
+<figcaption>The battle, <code>invite("dance_duet")</code>: one timeline, a part for each lamp; more than two dance in pairs. Small quick hips run underneath from the lean to the bow. The other show is <code>dance_529()</code>, for one lamp, or for all by invitation. Their songs are not ours, so they are not in the repository.</figcaption></figure>
 </section>
 
 <section class="soft">
