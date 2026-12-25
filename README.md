@@ -28,8 +28,8 @@ flowchart TB
   H -- "progress: low<br/>result: high" --> M
 ```
 
-*Urgent* is a person speaking, and it stops the lamp mid-sentence. *High* waits for the current turn to end, unless the lamp is
-only doing something of its own. *Low* adds a line for next time.
+*Urgent* is a person speaking, and it stops the lamp mid-sentence; the next turn is told which lines of the last one never ran.
+*High* waits for the current turn to end, unless the lamp is only doing something of its own. *Low* adds a line for next time.
 
 The same design as a page, with both prompts in full: [docs/design.html](docs/design.html) (download it to view).
 

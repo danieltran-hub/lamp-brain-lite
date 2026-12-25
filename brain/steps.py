@@ -286,6 +286,9 @@ class StepRunner:
         self.lines = 0  # lines handed over before the present chunk
         self.ends: list[int] = []  # the lines of what is in self.speaking
         self.cut = False
+        self.under_way = ("", 0)  # the statement it is in, and its last line
+        self.over = 0  # the last line of what is behind it
+        self.left = ("", "")  # when it was cut: what was under way, what had not run
         self.ran = 0  # top-level statements run so far
         self.ns["print"] = self._print
         self.ns.setdefault("Speech", Speech)
@@ -421,6 +424,7 @@ class StepRunner:
                 self._failed(e)
             finally:
                 self.busy = False
+            self.over = self.under_way[1]
         for speech, self.at in zip(self.speaking, self.ends):
             try:
                 await speech
@@ -459,8 +463,10 @@ class StepRunner:
                 self.errors.append(f"SyntaxError: {e.msg} in: {chunk.strip()[:120]}")
             return
         for stmt in tree.body:
+            self.over = self.under_way[1]
             self.at = above + stmt.lineno
             end = stmt.end_lineno
+            self.under_way = ("" if self._is_say(stmt) else ast.get_source_segment(chunk, stmt) or "", above + end)  # a sentence cut off: Robot.said
             if self.live is not None and self._is_say(stmt):
                 self.did.append((ast.get_source_segment(chunk, stmt) or "").strip())
                 await self._finish_live(stmt, chunk)
@@ -529,6 +535,10 @@ class StepRunner:
         await asyncio.shield(self.task)
 
     def cancel(self) -> None:
+        if not self.cut and not self.task.done():
+            now, end = self.under_way if self.under_way[1] > self.over else ("", self.over)
+            rest = self.code.splitlines()[end:]
+            self.left = now.strip(), "\n".join(x for x in rest if x.strip() and not x.startswith("#")).strip()
         self.cut = not self.task.done()
         self.task.cancel()
         for speech in self.speaking:

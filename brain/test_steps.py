@@ -63,6 +63,61 @@ class StepTests(unittest.TestCase):
         self.assertLess(first_tts, light)
         self.assertEqual(r.errors, [])
 
+    def cut(self, code, after, written=None):
+        """What is left when it is cut `after` seconds; written: only so much of the code had come by then."""
+        async def go():
+            robot = FakeRobot()
+            r = StepRunner({"robot": robot, "asyncio": asyncio}, robot)
+            r.feed(code if written is None else code[:written])
+            if written is None:
+                r.finish()
+            await asyncio.sleep(after)
+            r.cancel()
+            await asyncio.sleep(0)
+            left = r.left
+            r.cancel()  # a second time changes nothing
+            self.assertEqual(r.left, left)
+            return left, [w for _, w in robot.log]
+        return asyncio.run(go())
+
+    def test_cut_says_what_never_ran(self):
+        code = 'robot.light("blue")\nawait asyncio.sleep(5)\n# then\nrobot.light("off")\nfor i in range(2):\n    robot.light("red")\n'
+        left, log = self.cut(code, 0.05)
+        self.assertEqual(log, ["light:blue"])
+        self.assertEqual(left, ("await asyncio.sleep(5)", 'robot.light("off")\nfor i in range(2):\n    robot.light("red")'))
+
+    def test_cut_while_it_is_still_written(self):
+        code = 'await asyncio.sleep(5)\nrobot.light("off")\nrobot.light("red")\n'
+        left, _ = self.cut(code, 0.05, code.index('robot.light("red")') + 5)
+        self.assertEqual(left, ("await asyncio.sleep(5)", 'robot.light("off")'))
+
+    def test_cut_in_a_sentence_leaves_the_sentence_to_the_robot(self):
+        left, _ = self.cut('await robot.say(f"One {await asyncio.sleep(5)}")\nrobot.light("off")\nawait robot.say("Two")\n', 0.05)
+        self.assertEqual(left, ("", 'robot.light("off")\nawait robot.say("Two")'))
+
+    def test_the_next_turn_is_told_once(self):
+        from types import SimpleNamespace as NS
+        from brain import Brain
+
+        async def go():
+            robot = FakeRobot()
+            b = object.__new__(Brain)
+            b.pending, b.unanswered, b.turn, b.robot = [], "", None, NS(hush=lambda: None)
+            b.runner = StepRunner({"robot": robot, "asyncio": asyncio}, robot)
+            b.runner.feed('await asyncio.sleep(5)\nrobot.light("off")\n')
+            b.runner.finish()
+            await asyncio.sleep(0.02)
+            await b.steer()
+            self.assertEqual(len(b.pending), 1)
+            self.assertIn('never ran, so it is not done (do it now only if it still fits):\nrobot.light("off")', b.pending[0])
+            b.turn = asyncio.ensure_future(asyncio.sleep(5))  # cut again before that turn has any code
+            await b.steer()
+            self.assertEqual(len(b.pending), 1)
+        asyncio.run(go())
+
+    def test_nothing_left_when_all_of_it_ran(self):
+        self.assertEqual(self.cut('robot.light("blue")\n', 0.05)[0], ("", ""))
+
     def test_fstring_value_is_spliced_once(self):
         code = ('async def temp():\n    await asyncio.sleep(0.2)\n    return 31\n'
                 'await robot.say(f"It feels like {await temp()} degrees.")\n')

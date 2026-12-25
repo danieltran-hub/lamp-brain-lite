@@ -186,7 +186,8 @@ class Brain:
         return bool((self.turn and not self.turn.done()) or (self.runner and self.runner.busy))
 
     async def steer(self) -> None:
-        """Cut the running turn and its actions, keeping what was written so far."""
+        """Cut the running turn and its actions, keeping what was written so far, and noting what of it was never done."""
+        acting = self.acting()
         if self.turn and not self.turn.done():
             self.turn.cancel()
             try:
@@ -196,6 +197,10 @@ class Brain:
         if self.runner:
             self.runner.cancel()
             self.robot.hush()
+            (now, rest), self.runner.left = self.runner.left, ("", "")  # told once
+            if acting and (now or rest):  # the code stands in the context as if all of it had run
+                self._add_pending(self._line("cut off", (f"under way when you were cut off: {now[:300]}\n" if now else "") + (
+                    f"never ran, so it is not done (do it now only if it still fits):\n{rest[:600]}" if rest else ""), time.time()).strip())
 
     # ---- a turn -----------------------------------------------------------------------
     async def take_turn(self, highs: list[str], woke_at: float, sources: set[str] = frozenset()) -> None:
